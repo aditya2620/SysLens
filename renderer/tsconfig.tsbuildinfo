@@ -1,0 +1,1 @@
+{"root":["./src/app.tsx","./src/api.ts","./src/main.tsx","./src/types.ts","./src/components/aiassistant.tsx","./src/components/cleanupwizard.tsx","./src/components/dashboard.tsx","./src/components/duplicatefinder.tsx","./src/components/fileexplorer.tsx","./src/components/processpanel.tsx","./src/components/safetybadge.tsx"],"version":"5.9.3"}

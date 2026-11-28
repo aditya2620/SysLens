@@ -1,0 +1,133 @@
+import { useEffect, useState } from 'react';
+import { Loader2, RefreshCw, Search, XOctagon } from 'lucide-react';
+import { api } from '../api';
+import type { ProcessItem, ProcessRisk } from '../types';
+import { ProcessRiskBadge } from './SafetyBadge';
+
+interface ProcessPanelProps {
+  onAskAI: (proc: ProcessItem) => void;
+}
+
+export function ProcessPanel({ onAskAI }: ProcessPanelProps) {
+  const [processes, setProcesses] = useState<ProcessItem[]>([]);
+  const [filter, setFilter] = useState<'all' | ProcessRisk>('all');
+  const [search, setSearch] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+
+  const load = async () => {
+    setLoading(true);
+    try {
+      const data = await api.processes();
+      setProcesses(data.processes);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    load();
+  }, []);
+
+  const handleKill = async (proc: ProcessItem) => {
+    if (!proc.can_terminate) return;
+    if (!window.confirm(`End process "${proc.name}" (PID ${proc.pid})?`)) return;
+    try {
+      await api.killProcess(proc.pid);
+      setMessage(`Terminated ${proc.name} (PID ${proc.pid}).`);
+      await load();
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : 'Failed to terminate process');
+    }
+  };
+
+  const visible = processes.filter((p) => {
+    if (filter !== 'all' && p.risk !== filter) return false;
+    if (search && !p.name.toLowerCase().includes(search.toLowerCase())) return false;
+    return true;
+  });
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <div className="card" style={{ padding: 14, display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+        <input
+          className="input"
+          style={{ flex: 1, minWidth: 200 }}
+          placeholder="Search process name..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+        {(['all', 'safe_to_end', 'trusted', 'unknown', 'critical'] as const).map((f) => (
+          <button
+            key={f}
+            className={`btn ${filter === f ? 'btn-primary' : ''}`}
+            onClick={() => setFilter(f)}
+          >
+            {f === 'all' ? 'All' : f.replace('_', ' ')}
+          </button>
+        ))}
+        <button className="btn" onClick={load} disabled={loading}>
+          {loading ? <Loader2 size={14} className="spin" /> : <RefreshCw size={14} />}
+          {loading ? 'Loading...' : 'Refresh'}
+        </button>
+      </div>
+
+      {loading && (
+        <div className="card" style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
+            <Loader2 size={15} className="spin" color="var(--accent)" />
+            <span>Reading active Windows processes...</span>
+          </div>
+          <div className="loader-bar" />
+        </div>
+      )}
+
+      {message && (
+        <div className="card" style={{ padding: 12, fontSize: 13, color: '#22d3ee' }}>
+          {message}
+        </div>
+      )}
+
+      <div className="card" style={{ overflow: 'hidden' }}>
+        <table className="data-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+          <thead>
+            <tr style={{ textAlign: 'left', borderBottom: '1px solid var(--border)', color: 'var(--muted)' }}>
+              <th style={{ padding: '10px 14px' }}>Process</th>
+              <th style={{ padding: '10px 14px' }}>PID</th>
+              <th style={{ padding: '10px 14px' }}>RAM</th>
+              <th style={{ padding: '10px 14px' }}>Safety</th>
+              <th style={{ padding: '10px 14px' }}>What it does</th>
+              <th style={{ padding: '10px 14px', textAlign: 'right' }}>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {visible.map((p) => (
+              <tr key={p.pid} style={{ borderBottom: '1px solid var(--border)' }}>
+                <td style={{ padding: '10px 14px', fontWeight: 600 }}>{p.name}</td>
+                <td className="mono" style={{ padding: '10px 14px', color: 'var(--muted)' }}>{p.pid}</td>
+                <td className="mono" style={{ padding: '10px 14px' }}>{p.memory_mb} MB</td>
+                <td style={{ padding: '10px 14px' }}><ProcessRiskBadge risk={p.risk} /></td>
+                <td style={{ padding: '10px 14px', color: 'var(--muted)', maxWidth: 320 }}>{p.description}</td>
+                <td style={{ padding: '10px 14px', textAlign: 'right' }}>
+                  <div style={{ display: 'inline-flex', gap: 6 }}>
+                    <button className="btn" onClick={() => onAskAI(p)}>
+                      <Search size={13} /> Inspect
+                    </button>
+                    <button
+                      className="btn btn-danger"
+                      disabled={!p.can_terminate}
+                      onClick={() => handleKill(p)}
+                      title={p.can_terminate ? 'End task' : 'Protected system process'}
+                    >
+                      <XOctagon size={13} /> End
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}

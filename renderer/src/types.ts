@@ -1,0 +1,88 @@
+export type SafetyLevel = 'safe' | 'review' | 'danger';
+export type ProcessRisk = 'critical' | 'trusted' | 'safe_to_end' | 'unknown';
+
+export interface DriveInfo {
+  device: string;
+  mountpoint: string;
+  fstype: string;
+  total_bytes: number;
+  used_bytes: number;
+  free_bytes: number;
+  percent_used: number;
+}
+
+export interface SystemOverview {
+  home_dir: string;
+  drives: DriveInfo[];
+  local_engine: boolean;
+}
+
+export interface ScanItem {
+  name: string;
+  path: string;
+  is_dir: boolean;
+  size_bytes: number;
+  item_count: number;
+  safety: SafetyLevel;
+  category: string;
+  reason: string;
+}
+
+export interface ScanResult {
+  path: string;
+  parent: string | null;
+  total_bytes: number;
+  summary: {
+    safe_bytes: number;
+    review_bytes: number;
+    danger_bytes: number;
+  };
+  elapsed_ms: number;
+  total_children: number;
+  children: ScanItem[];
+}
+
+export interface ProcessItem {
+  pid: number;
+  name: string;
+  exe: string | null;
+  memory_mb: number;
+  cpu_percent: number;
+  status: string;
+  username: string | null;
+  risk: ProcessRisk;
+  description: string;
+  can_terminate: boolean;
+}
+
+export interface DuplicateGroup {
+  hash: string;
+  size_bytes: number;
+  wasted_bytes: number;
+  keep: string;
+  duplicates: string[];
+  all_paths: string[];
+}
+
+export interface DuplicateResult {
+  path: string;
+  scanned_files: number;
+  duplicate_groups: number;
+  total_wasted_bytes: number;
+  groups: DuplicateGroup[];
+}
+
+export interface CleanupSuggestion {
+  label: string;
+  path: string;
+  total_bytes: number;
+  item_count: number;
+  top_items: { name: string; path: string; size_bytes: number }[];
+}
+
+export interface AIExplainResponse {
+  source: string;
+  safety: SafetyLevel;
+  category: string;
+  explanation: string;
+}

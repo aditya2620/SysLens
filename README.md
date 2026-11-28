@@ -1,0 +1,88 @@
+# Prism — Smart Disk & Process Utility
+
+> **See your PC clearly.** An open-source, 100% local desktop & web utility for **Windows and Linux** that shows what's using your disk, classifies what's safe to clean, finds duplicate files, and identifies running processes.
+
+![License](https://img.shields.io/badge/license-MIT-blue.svg)
+![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux-informational)
+![Stack](https://img.shields.io/badge/stack-Electron%20%7C%20React%20%7C%20Python-blueviolet)
+
+---
+
+## Features
+
+- **Smart Disk Scanner & Treemap** — Scan any drive or directory, visualize space hogs with an interactive treemap & sortable list, and see `Safe` / `Review` / `Protected` tags on every item.
+- **Local Smart Inspector** — Inspect any file, folder, or running process 100% locally (rule engine + open-file lock detection) with zero external APIs or cloud keys.
+- **Running Process Analyzer** — Inspect live RAM/CPU usage, filter by risk (`Critical System`, `Trusted App`, `Safe to End`, `Background`), and safely terminate non-critical tasks.
+- **Duplicate File Detector** — Two-pass size + SHA-256 hash scanner to find exact duplicates and reclaim wasted space.
+- **Safe Cleanup Wizard** — Aggregates temp files and dev caches (`pip`, `npm`, `/tmp`, `Temp`) with Trash/Recycle Bin (`send2trash`) protection. **Never auto-deletes** and **hardcodes OS system paths as untouchable**.
+
+---
+
+## Getting Started (Windows & Linux)
+
+### Prerequisites
+- **Node.js** `v20+`
+- **Python** `3.10+`
+
+### 1. Clone & Install
+
+```bash
+git clone https://github.com/<YOUR_USERNAME>/prism.git
+cd prism
+
+# Install root dev runner
+npm install
+
+# Install frontend dependencies
+npm --prefix renderer install
+```
+
+#### Windows (PowerShell)
+```powershell
+cd backend
+python -m venv venv
+.\venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+cd ..
+```
+
+#### Linux (bash/zsh)
+```bash
+cd backend
+python3 -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+cd ..
+```
+
+### 2. Run the App
+
+```bash
+npm run dev
+```
+
+- **Web UI**: `http://localhost:5173`
+- **Backend API**: `http://127.0.0.1:8000` (Swagger docs at `http://127.0.0.1:8000/docs`)
+
+### 3. Run Tests
+
+```bash
+python -m pytest tests/backend -v
+```
+
+---
+
+## Safety Philosophy
+
+> **Suggest, explain, confirm, then recycle.**
+
+1. Critical OS paths are hardcoded as **Protected** and cannot be deleted through Prism:
+   - **Windows**: `C:\Windows\System32`, `SysWOW64`, `WinSxS`, `Boot`, `Program Files`, drivers, registry hives.
+   - **Linux**: `/bin`, `/sbin`, `/usr/bin`, `/usr/sbin`, `/lib`, `/lib64`, `/boot`, `/etc`, `/sys`, `/proc`, `/dev`.
+2. All deletions go to the **Recycle Bin / Trash** via `send2trash`—nothing is permanently erased.
+
+---
+
+## License
+
+MIT License — see [LICENSE](./LICENSE).

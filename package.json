@@ -1,0 +1,17 @@
+{
+  "name": "prism",
+  "version": "0.1.0",
+  "description": "Prism — Smart Disk & Process Intelligence Dashboard",
+  "private": true,
+  "main": "electron/dist/main.js",
+  "scripts": {
+    "dev:backend": "cd backend && python -m uvicorn main:app --host 127.0.0.1 --port 8000 --reload",
+    "dev:renderer": "npm --prefix renderer run dev",
+    "dev": "concurrently -n API,UI -c cyan,magenta \"npm run dev:backend\" \"npm run dev:renderer\"",
+    "build:renderer": "npm --prefix renderer run build",
+    "test:backend": "python -m pytest tests/backend -v"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0"
+  }
+}

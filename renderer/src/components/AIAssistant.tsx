@@ -1,0 +1,94 @@
+import { useState } from 'react';
+import { Send, Sparkles } from 'lucide-react';
+import { api } from '../api';
+import type { AIExplainResponse } from '../types';
+import { SafetyBadge } from './SafetyBadge';
+
+interface AIAssistantProps {
+  initialTargetPath?: string;
+  initialProcessName?: string;
+}
+
+export function AIAssistant({ initialTargetPath, initialProcessName }: AIAssistantProps) {
+  const [query, setQuery] = useState(
+    initialTargetPath
+      ? `What is "${initialTargetPath}" and is it safe to delete?`
+      : initialProcessName
+      ? `What is "${initialProcessName}" and should I keep it running?`
+      : '',
+  );
+  const [targetPath, setTargetPath] = useState(initialTargetPath ?? '');
+  const [processName, setProcessName] = useState(initialProcessName ?? '');
+  const [answer, setAnswer] = useState<AIExplainResponse | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  const ask = async () => {
+    if (!query.trim()) return;
+    setLoading(true);
+    try {
+      const res = await api.explainAI({
+        query,
+        target_path: targetPath.trim() || undefined,
+        process_name: processName.trim() || undefined,
+      });
+      setAnswer(res);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <div className="card" style={{ padding: 20 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
+          <Sparkles size={18} color="#22d3ee" />
+          <div style={{ fontWeight: 700, fontSize: 16 }}>Prism Smart Inspector (Local)</div>
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 10 }}>
+          <input
+            className="input mono"
+            placeholder="Optional file/folder path..."
+            value={targetPath}
+            onChange={(e) => setTargetPath(e.target.value)}
+          />
+          <input
+            className="input mono"
+            placeholder="Optional process name (e.g. svchost.exe)..."
+            value={processName}
+            onChange={(e) => setProcessName(e.target.value)}
+          />
+        </div>
+
+        <div style={{ display: 'flex', gap: 10 }}>
+          <input
+            className="input"
+            style={{ flex: 1 }}
+            placeholder='Ask anything, e.g. "What is AppData\Local\Temp and can I delete it?"'
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && ask()}
+          />
+          <button className="btn btn-primary" disabled={loading} onClick={ask}>
+            <Send size={14} /> {loading ? 'Thinking...' : 'Ask'}
+          </button>
+        </div>
+      </div>
+
+      {answer && (
+        <div className="card" style={{ padding: 20 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <SafetyBadge level={answer.safety} />
+              <span style={{ fontSize: 12, color: 'var(--muted)' }}>{answer.category}</span>
+            </div>
+            <span className="mono" style={{ fontSize: 11, color: 'var(--muted)' }}>
+              via {answer.source}
+            </span>
+          </div>
+          <div style={{ fontSize: 14, lineHeight: 1.6, whiteSpace: 'pre-wrap' }}>{answer.explanation}</div>
+        </div>
+      )}
+    </div>
+  );
+}
