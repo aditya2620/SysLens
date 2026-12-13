@@ -70,7 +70,12 @@ npm run dev
 python -m pytest tests/backend -v
 ```
 
-### 4. Build Standalone Installer (`.exe` / `.AppImage`)
+### 4. Automated Releases & Landing Page
+
+- **GitHub Actions (`.github/workflows/release.yml`)**: Pushing a version tag (e.g. `git tag v0.1.0 && git push origin v0.1.0`) automatically builds Windows (`.exe`) and Linux (`.AppImage`, `.deb`) installers in clean environments and attaches them to **GitHub Releases**.
+- **Static Download Page (`site/index.html`)**: Ready to deploy as a static site on **Render** or **GitHub Pages** (publish directory: `site`), linking directly to your latest GitHub Release.
+
+### 5. Build Locally (`.exe` / `.AppImage`)
 
 Install PyInstaller (`pip install pyinstaller`), then run:
 

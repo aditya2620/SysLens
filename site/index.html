@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SysLens — Smart Disk &amp; Process Utility</title>
+    <style>
+      :root {
+        --bg: #0a0c10;
+        --surface: #11141b;
+        --border: rgba(255, 255, 255, 0.1);
+        --text: #f3f4f6;
+        --muted: #9ca3af;
+        --accent: #38bdf8;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: Inter, system-ui, -apple-system, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        line-height: 1.6;
+      }
+      .wrap { max-width: 920px; margin: 0 auto; padding: 64px 24px; }
+      .badge {
+        display: inline-block;
+        padding: 4px 10px;
+        border-radius: 999px;
+        font-size: 12px;
+        background: rgba(56, 189, 248, 0.12);
+        color: var(--accent);
+        border: 1px solid rgba(56, 189, 248, 0.25);
+      }
+      h1 { font-size: 42px; margin: 16px 0 12px; letter-spacing: -0.02em; }
+      p.lead { font-size: 18px; color: var(--muted); max-width: 640px; margin: 0 0 28px; }
+      .actions { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 48px; }
+      .btn {
+        display: inline-block;
+        padding: 12px 20px;
+        border-radius: 8px;
+        text-decoration: none;
+        font-weight: 600;
+        font-size: 14px;
+      }
+      .btn-primary { background: var(--accent); color: #081018; }
+      .btn-secondary { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
+      .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 20px;
+      }
+      .card h3 { margin: 0 0 8px; font-size: 16px; }
+      .card p { margin: 0; font-size: 14px; color: var(--muted); }
+      footer { margin-top: 56px; font-size: 13px; color: var(--muted); }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <span class="badge">Open Source · Windows &amp; Linux · 100% Local</span>
+      <h1>SysLens</h1>
+      <p class="lead">
+        See your PC clearly. Inspect disk usage with an interactive treemap, classify what is safe to delete,
+        find duplicate files, and monitor running processes—without sending any data to the cloud.
+      </p>
+      <div class="actions">
+        <a class="btn btn-primary" href="https://github.com/aditya2620/SysLens/releases/latest">
+          Download Latest Release
+        </a>
+        <a class="btn btn-secondary" href="https://github.com/aditya2620/SysLens">
+          View on GitHub
+        </a>
+      </div>
+      <section class="grid">
+        <div class="card">
+          <h3>Smart Disk Treemap</h3>
+          <p>Spot space hogs fast and see Safe, Review, and Protected tags on every file and folder.</p>
+        </div>
+        <div class="card">
+          <h3>Process Intelligence</h3>
+          <p>Identify critical OS processes, spot background bloat, and detect file locks locally.</p>
+        </div>
+        <div class="card">
+          <h3>Safe Cleanup &amp; Duplicates</h3>
+          <p>SHA-256 duplicate detection and Recycle Bin cleanup that never touches OS system paths.</p>
+        </div>
+      </section>
+      <footer>MIT License · Built with Python FastAPI, React, and Electron.</footer>
+    </main>
+  </body>
+</html>

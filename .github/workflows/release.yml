@@ -1,0 +1,99 @@
+name: Build & Release SysLens
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Python dependencies & bundle backend
+        shell: pwsh
+        run: |
+          cd backend
+          python -m venv .venv
+          .\.venv\Scripts\Activate.ps1
+          pip install -r requirements.txt pyinstaller
+          python -m PyInstaller --onefile --name prism-backend --distpath dist main.py
+
+      - name: Install Node dependencies & build Windows installer
+        shell: pwsh
+        run: |
+          npm install
+          npm --prefix renderer install
+          npm run build:renderer
+          npm run build:electron
+          npx electron-builder --win --publish never
+
+      - name: Upload Windows installer to Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: release/*.exe
+
+      - name: Upload Windows artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: syslens-windows
+          path: release/*.exe
+
+  build-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Python dependencies & bundle backend
+        run: |
+          cd backend
+          python3 -m venv .venv
+          source .venv/bin/activate
+          pip install -r requirements.txt pyinstaller
+          python -m PyInstaller --onefile --name prism-backend --distpath dist main.py
+
+      - name: Install Node dependencies & build Linux packages
+        run: |
+          npm install
+          npm --prefix renderer install
+          npm run build:renderer
+          npm run build:electron
+          npx electron-builder --linux --publish never
+
+      - name: Upload Linux packages to Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            release/*.AppImage
+            release/*.deb
+
+      - name: Upload Linux artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: syslens-linux
+          path: |
+            release/*.AppImage
+            release/*.deb
