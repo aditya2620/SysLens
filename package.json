@@ -2,6 +2,7 @@
   "name": "syslens",
   "version": "0.1.0",
   "description": "Syslens — Smart Disk & Process Utility",
+  "author": "Aditya Basanti <aditya2620@users.noreply.github.com>",
   "private": true,
   "main": "electron/dist/main.js",
   "scripts": {
@@ -47,7 +48,8 @@
         "AppImage",
         "deb"
       ],
-      "category": "Utility"
+      "category": "Utility",
+      "maintainer": "Aditya Basanti <aditya2620@users.noreply.github.com>"
     }
   }
 }
