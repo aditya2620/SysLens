@@ -133,14 +133,23 @@ export function FileExplorer({ initialPath, onAskAI }: FileExplorerProps) {
     try {
       const res = await api.recyclePaths([item.path]);
       if (res.recycled.length > 0) {
+        setResult((prev) =>
+          prev
+            ? {
+                ...prev,
+                total_bytes: Math.max(0, prev.total_bytes - item.size_bytes),
+                children: prev.children.filter((c) => c.path.toLowerCase() !== item.path.toLowerCase()),
+              }
+            : prev,
+        );
+        setStatusMsg(`Moved "${item.name}" to Recycle Bin (${formatBytes(res.freed_bytes)}).`);
         const refreshed = await runScan(result?.path || pathInput, false);
         const stillExists = refreshed?.children.some((c) => c.path.toLowerCase() === item.path.toLowerCase());
         if (stillExists) {
+          setStatusMsg(null);
           setError(
             `"${item.name}" was recycled, but it still exists on disk (a running process like Gradle/IDE/OneDrive may have locked or recreated it).`,
           );
-        } else {
-          setStatusMsg(`Moved "${item.name}" to Recycle Bin (${formatBytes(res.freed_bytes)}).`);
         }
       } else if (res.blocked.length > 0) {
         setError(res.blocked[0].reason);

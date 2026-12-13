@@ -7,10 +7,12 @@ export function CleanupWizard() {
   const [suggestions, setSuggestions] = useState<CleanupSuggestion[]>([]);
   const [selected, setSelected] = useState<Record<string, boolean>>({});
   const [loading, setLoading] = useState(false);
+  const [cleaning, setCleaning] = useState(false);
   const [resultMsg, setResultMsg] = useState<string | null>(null);
 
-  const load = async () => {
+  const load = async (clearStatus = true) => {
     setLoading(true);
+    if (clearStatus) setResultMsg(null);
     try {
       const data = await api.cleanupSuggestions();
       setSuggestions(data.suggestions);
@@ -36,13 +38,35 @@ export function CleanupWizard() {
   const handleClean = async () => {
     if (selectedPaths.length === 0) return;
     if (!window.confirm(`Move ${selectedPaths.length} selected item(s) to the Recycle Bin?`)) return;
-    const res = await api.recyclePaths(selectedPaths);
-    setResultMsg(
-      `Recycled ${res.recycled.length} items (${formatBytes(res.freed_bytes)} freed).` +
-        (res.errors.length ? ` ${res.errors.length} item(s) skipped (in use).` : ''),
-    );
-    setSelected({});
-    await load();
+    setCleaning(true);
+    try {
+      const res = await api.recyclePaths(selectedPaths);
+      const recycledSet = new Set(res.recycled.map((p) => p.toLowerCase()));
+      if (recycledSet.size > 0) {
+        setSuggestions((prev) =>
+          prev.map((group) => {
+            const removed = group.top_items.filter((it) => recycledSet.has(it.path.toLowerCase()));
+            const removedBytes = removed.reduce((sum, it) => sum + it.size_bytes, 0);
+            return {
+              ...group,
+              total_bytes: Math.max(0, group.total_bytes - removedBytes),
+              item_count: Math.max(0, group.item_count - removed.length),
+              top_items: group.top_items.filter((it) => !recycledSet.has(it.path.toLowerCase())),
+            };
+          }),
+        );
+      }
+      setResultMsg(
+        `Recycled ${res.recycled.length} items (${formatBytes(res.freed_bytes)} freed).` +
+          (res.errors.length ? ` ${res.errors.length} item(s) skipped (in use).` : ''),
+      );
+      setSelected({});
+      await load(false);
+    } catch (err) {
+      setResultMsg(err instanceof Error ? err.message : 'Cleanup failed');
+    } finally {
+      setCleaning(false);
+    }
   };
 
   return (
@@ -58,12 +82,13 @@ export function CleanupWizard() {
           </div>
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
-          <button className="btn" onClick={load} disabled={loading}>
+          <button className="btn" onClick={() => load()} disabled={loading || cleaning}>
             {loading ? <Loader2 size={14} className="spin" /> : <RefreshCw size={14} />}
             {loading ? 'Scanning...' : 'Refresh'}
           </button>
-          <button className="btn btn-primary" disabled={selectedPaths.length === 0} onClick={handleClean}>
-            <Trash2 size={14} /> Recycle Selected ({selectedPaths.length})
+          <button className="btn btn-primary" disabled={selectedPaths.length === 0 || cleaning} onClick={handleClean}>
+            {cleaning ? <Loader2 size={14} className="spin" /> : <Trash2 size={14} />}
+            {cleaning ? 'Recycling...' : `Recycle Selected (${selectedPaths.length})`}
           </button>
         </div>
       </div>
