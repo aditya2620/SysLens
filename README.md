@@ -102,6 +102,12 @@ This bundles the Python FastAPI backend with PyInstaller, compiles the React UI 
 
 ---
 
+## Documentation
+
+See [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) for a full breakdown of how SysLens is built, how each module works, and why it runs locally.
+
+---
+
 ## License
 
 MIT License — see [LICENSE](./LICENSE).
