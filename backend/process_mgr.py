@@ -120,7 +120,7 @@ def list_processes(limit: int = 150) -> list[dict[str, Any]]:
 def terminate_process(pid: int) -> dict[str, Any]:
     """Safely terminate a non-critical process."""
     if pid == os.getpid():
-        raise PermissionError("Cannot terminate Prism's own backend process.")
+        raise PermissionError("Cannot terminate Syslens's own backend process.")
 
     try:
         proc = psutil.Process(pid)
@@ -144,16 +144,24 @@ def terminate_process(pid: int) -> dict[str, Any]:
         raise PermissionError(f"Access denied terminating PID {pid}. Try running as administrator.") from exc
 
 
-def find_locking_processes(target_path: str) -> list[dict[str, Any]]:
+def find_locking_processes(target_path: str, max_duration_s: float = 0.35) -> list[dict[str, Any]]:
     """Find processes that have open file handles or executables matching target_path."""
+    import time
+
+    started = time.perf_counter()
     norm_target = os.path.normpath(target_path).lower()
+    is_file = os.path.isfile(target_path)
     matches: list[dict[str, Any]] = []
 
     for proc in psutil.process_iter(["pid", "name", "exe"]):
+        if time.perf_counter() - started > max_duration_s:
+            break
         try:
             exe = proc.info.get("exe")
             if exe and os.path.normpath(exe).lower().startswith(norm_target):
                 matches.append({"pid": proc.info["pid"], "name": proc.info["name"], "match": exe})
+                continue
+            if not is_file:
                 continue
             for f in proc.open_files():
                 if os.path.normpath(f.path).lower().startswith(norm_target):

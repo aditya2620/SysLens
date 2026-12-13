@@ -1,5 +1,5 @@
 import { contextBridge } from 'electron';
 
-contextBridge.exposeInMainWorld('prism', {
+contextBridge.exposeInMainWorld('syslens', {
   platform: process.platform,
 });

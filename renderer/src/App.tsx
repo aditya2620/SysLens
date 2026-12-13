@@ -83,10 +83,10 @@ export function App() {
               fontSize: 14,
             }}
           >
-            P
+            S
           </div>
           <div>
-            <div style={{ fontWeight: 700, fontSize: 16, letterSpacing: -0.3 }}>Prism</div>
+            <div style={{ fontWeight: 700, fontSize: 16, letterSpacing: -0.3 }}>Syslens</div>
             <div style={{ fontSize: 11, color: 'var(--muted)' }}>Disk & Process Utility</div>
           </div>
         </div>

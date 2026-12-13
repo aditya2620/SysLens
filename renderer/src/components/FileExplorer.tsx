@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ArrowUp, Folder, File, Search, Trash2, RefreshCw, Loader2 } from 'lucide-react';
 import { ResponsiveContainer, Treemap, Tooltip } from 'recharts';
 import { api, formatBytes } from '../api';
@@ -10,22 +10,86 @@ interface FileExplorerProps {
   onAskAI: (item: ScanItem) => void;
 }
 
-const SAFETY_COLORS = {
-  safe: '#10b981',
-  review: '#f59e0b',
-  danger: '#ef4444',
-};
+const TREEMAP_PALETTE = [
+  '#0284c7', // sky
+  '#0d9488', // teal
+  '#d97706', // amber
+  '#4f46e5', // indigo
+  '#059669', // emerald
+  '#e11d48', // rose
+  '#7c3aed', // violet
+  '#2563eb', // blue
+  '#ca8a04', // gold
+  '#db2777', // pink
+];
 
 function TreemapCell(props: any) {
-  const { x, y, width, height, name, fill } = props;
-  if (!width || !height || width < 32 || height < 22) return <g />;
+  const { x, y, width, height, name, size, fill } = props;
+  if (!width || !height || width < 44 || height < 24) {
+    return (
+      <rect x={x} y={y} width={width} height={height} fill={fill} fillOpacity={0.85} stroke="#0a0c10" strokeWidth={2} rx={4} />
+    );
+  }
+  const maxChars = Math.max(3, Math.floor((width - 14) / 7));
+  const label = String(name ?? '');
+  const clipped = label.length > maxChars ? `${label.slice(0, maxChars - 1)}…` : label;
+
   return (
     <g>
-      <rect x={x} y={y} width={width} height={height} fill={fill} fillOpacity={0.78} stroke="#090b10" rx={4} />
-      <text x={x + 6} y={y + 16} fill="#fff" fontSize={11} fontWeight={500}>
-        {String(name ?? '').slice(0, Math.floor(width / 7))}
+      <rect x={x} y={y} width={width} height={height} fill={fill} fillOpacity={0.88} stroke="#0a0c10" strokeWidth={2} rx={4} />
+      <text
+        x={x + 7}
+        y={y + 17}
+        fill="#ffffff"
+        stroke="rgba(0,0,0,0.75)"
+        strokeWidth={3}
+        paintOrder="stroke"
+        fontSize={11}
+        fontWeight={600}
+        style={{ pointerEvents: 'none' }}
+      >
+        {clipped}
       </text>
+      {height >= 40 && width >= 68 && typeof size === 'number' && (
+        <text
+          x={x + 7}
+          y={y + 32}
+          fill="rgba(255,255,255,0.92)"
+          stroke="rgba(0,0,0,0.75)"
+          strokeWidth={2.5}
+          paintOrder="stroke"
+          fontSize={10}
+          fontWeight={500}
+          style={{ pointerEvents: 'none' }}
+        >
+          {formatBytes(size)}
+        </text>
+      )}
     </g>
+  );
+}
+
+function TreemapTooltip({ active, payload }: any) {
+  if (!active || !payload || !payload.length) return null;
+  const item = payload[0]?.payload;
+  if (!item) return null;
+  return (
+    <div
+      style={{
+        background: '#11141b',
+        border: '1px solid rgba(255,255,255,0.16)',
+        borderRadius: 8,
+        padding: '8px 12px',
+        color: '#f3f4f6',
+        fontSize: 12,
+        boxShadow: '0 8px 24px rgba(0,0,0,0.45)',
+      }}
+    >
+      <div style={{ fontWeight: 600, marginBottom: 4 }}>{item.name}</div>
+      <div className="mono" style={{ color: '#38bdf8', fontWeight: 600 }}>
+        {formatBytes(item.size)}
+      </div>
+    </div>
   );
 }
 
@@ -33,32 +97,51 @@ export function FileExplorer({ initialPath, onAskAI }: FileExplorerProps) {
   const [pathInput, setPathInput] = useState(initialPath);
   const [result, setResult] = useState<ScanResult | null>(null);
   const [loading, setLoading] = useState(false);
+  const [recyclingPath, setRecyclingPath] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
 
-  const runScan = async (target: string) => {
+  const runScan = async (target: string, clearStatus = true) => {
     setLoading(true);
     setError(null);
-    setStatusMsg(null);
+    if (clearStatus) setStatusMsg(null);
     try {
       const data = await api.scan(target);
       setResult(data);
       setPathInput(data.path);
+      return data;
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Scan failed');
+      return null;
     } finally {
       setLoading(false);
     }
   };
 
+  useEffect(() => {
+    if (initialPath) {
+      runScan(initialPath);
+    }
+  }, [initialPath]);
+
   const handleRecycle = async (item: ScanItem) => {
     if (item.safety === 'danger') return;
     if (!window.confirm(`Send "${item.name}" (${formatBytes(item.size_bytes)}) to Recycle Bin?`)) return;
+    setError(null);
+    setStatusMsg(null);
+    setRecyclingPath(item.path);
     try {
       const res = await api.recyclePaths([item.path]);
       if (res.recycled.length > 0) {
-        setStatusMsg(`Moved "${item.name}" to Recycle Bin (${formatBytes(res.freed_bytes)}).`);
-        await runScan(pathInput);
+        const refreshed = await runScan(result?.path || pathInput, false);
+        const stillExists = refreshed?.children.some((c) => c.path.toLowerCase() === item.path.toLowerCase());
+        if (stillExists) {
+          setError(
+            `"${item.name}" was recycled, but it still exists on disk (a running process like Gradle/IDE/OneDrive may have locked or recreated it).`,
+          );
+        } else {
+          setStatusMsg(`Moved "${item.name}" to Recycle Bin (${formatBytes(res.freed_bytes)}).`);
+        }
       } else if (res.blocked.length > 0) {
         setError(res.blocked[0].reason);
       } else if (res.errors.length > 0) {
@@ -66,6 +149,8 @@ export function FileExplorer({ initialPath, onAskAI }: FileExplorerProps) {
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Recycle failed');
+    } finally {
+      setRecyclingPath(null);
     }
   };
 
@@ -73,10 +158,11 @@ export function FileExplorer({ initialPath, onAskAI }: FileExplorerProps) {
     result?.children
       .filter((c) => c.size_bytes > 0)
       .slice(0, 24)
-      .map((c) => ({
+      .map((c, idx) => ({
         name: c.name,
         size: c.size_bytes,
-        fill: SAFETY_COLORS[c.safety],
+        safety: c.safety,
+        fill: TREEMAP_PALETTE[idx % TREEMAP_PALETTE.length],
       })) ?? [];
 
   return (
@@ -163,10 +249,7 @@ export function FileExplorer({ initialPath, onAskAI }: FileExplorerProps) {
                   stroke="#090b10"
                   content={<TreemapCell />}
                 >
-                  <Tooltip
-                    formatter={(val: number) => formatBytes(val)}
-                    contentStyle={{ background: '#111520', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 8 }}
-                  />
+                  <Tooltip content={<TreemapTooltip />} />
                 </Treemap>
               </ResponsiveContainer>
             </div>
@@ -205,11 +288,11 @@ export function FileExplorer({ initialPath, onAskAI }: FileExplorerProps) {
                         </button>
                         <button
                           className="btn btn-danger"
-                          disabled={item.safety === 'danger'}
+                          disabled={item.safety === 'danger' || recyclingPath === item.path}
                           onClick={() => handleRecycle(item)}
                           title={item.safety === 'danger' ? 'Protected system item' : 'Move to Recycle Bin'}
                         >
-                          <Trash2 size={13} />
+                          {recyclingPath === item.path ? <Loader2 size={13} className="spin" /> : <Trash2 size={13} />}
                         </button>
                       </div>
                     </td>

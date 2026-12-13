@@ -9,9 +9,9 @@ export function DuplicateFinder({ defaultPath }: { defaultPath: string }) {
   const [loading, setLoading] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
 
-  const scan = async () => {
+  const scan = async (clearStatus = true) => {
     setLoading(true);
-    setStatus(null);
+    if (clearStatus) setStatus(null);
     try {
       const data = await api.duplicates(pathInput);
       setResult(data);
@@ -26,7 +26,7 @@ export function DuplicateFinder({ defaultPath }: { defaultPath: string }) {
     if (!window.confirm(`Send ${paths.length} duplicate file(s) to Recycle Bin?`)) return;
     const res = await api.recyclePaths(paths);
     setStatus(`Recycled ${res.recycled.length} file(s), freed ${formatBytes(res.freed_bytes)}.`);
-    await scan();
+    await scan(false);
   };
 
   return (
@@ -39,7 +39,7 @@ export function DuplicateFinder({ defaultPath }: { defaultPath: string }) {
           onChange={(e) => setPathInput(e.target.value)}
           placeholder="Folder to scan for duplicates..."
         />
-        <button className="btn btn-primary" disabled={loading} onClick={scan}>
+        <button className="btn btn-primary" disabled={loading} onClick={() => scan()}>
           {loading ? <Loader2 size={15} className="spin" /> : <Search size={15} />}
           {loading ? 'Hashing...' : 'Find Duplicates'}
         </button>

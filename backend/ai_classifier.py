@@ -74,7 +74,7 @@ def explain_with_ai(
             "safety": "review",
             "category": "Background Process",
             "explanation": (
-                f"**{process_name}** is not in Prism's built-in Windows critical list. "
+                f"**{process_name}** is not in Syslens's built-in Windows critical list. "
                 "Check its executable path in the Processes tab before ending it."
             ),
         }
@@ -84,7 +84,7 @@ def explain_with_ai(
         "safety": "review",
         "category": "Local Inspector",
         "explanation": (
-            f"Prism runs 100% locally without external AI APIs. "
-            f"Enter a file/folder path or process name above to inspect \"{query}\" using Prism's built-in rules and lock detection."
+            f"Syslens runs 100% locally without external AI APIs. "
+            f"Enter a file/folder path or process name above to inspect \"{query}\" using Syslens's built-in rules and lock detection."
         ),
     }

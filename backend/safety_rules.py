@@ -136,7 +136,7 @@ REVIEW_EXTENSIONS = {
 
 def classify_path(raw_path: str, is_dir: bool = False) -> SafetyVerdict:
     """Classify a filesystem path into safe, review, or danger."""
-    norm = os.path.normpath(raw_path).lower()
+    norm = os.path.abspath(os.path.expanduser(raw_path)).lower()
     name = Path(norm).name
     ext = Path(norm).suffix
 

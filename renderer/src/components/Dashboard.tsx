@@ -14,7 +14,7 @@ export function Dashboard({ overview, onScanPath, onNavigate }: DashboardProps) 
       <div className="card" style={{ padding: 24, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
         <div>
           <h1 style={{ margin: 0, fontSize: 22, fontWeight: 700, letterSpacing: -0.3 }}>
-            Prism
+            Syslens
           </h1>
           <p style={{ margin: '6px 0 0', color: 'var(--muted)', fontSize: 14 }}>
             See your PC clearly — inspect disk hogs, understand what&apos;s safe to remove, and monitor running processes.

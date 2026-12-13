@@ -17,9 +17,12 @@ export function ProcessPanel({ onAskAI }: ProcessPanelProps) {
 
   const load = async () => {
     setLoading(true);
+    setMessage(null);
     try {
       const data = await api.processes();
       setProcesses(data.processes);
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : 'Failed to load processes');
     } finally {
       setLoading(false);
     }

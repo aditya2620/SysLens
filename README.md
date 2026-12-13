@@ -1,4 +1,4 @@
-# Prism — Smart Disk & Process Utility
+# Syslens — Smart Disk & Process Utility
 
 > **See your PC clearly.** An open-source, 100% local desktop & web utility for **Windows and Linux** that shows what's using your disk, classifies what's safe to clean, finds duplicate files, and identifies running processes.
 
@@ -27,8 +27,8 @@
 ### 1. Clone & Install
 
 ```bash
-git clone https://github.com/<YOUR_USERNAME>/prism.git
-cd prism
+git clone https://github.com/aditya2620/SysLens.git
+cd SysLens
 
 # Install root dev runner
 npm install
@@ -70,16 +70,35 @@ npm run dev
 python -m pytest tests/backend -v
 ```
 
+### 4. Build Standalone Installer (`.exe` / `.AppImage`)
+
+Install PyInstaller (`pip install pyinstaller`), then run:
+
+```bash
+npm run dist
+```
+
+This bundles the Python FastAPI backend with PyInstaller, compiles the React UI and Electron main process, and outputs the installer into `release/`.
+
 ---
 
 ## Safety Philosophy
 
 > **Suggest, explain, confirm, then recycle.**
 
-1. Critical OS paths are hardcoded as **Protected** and cannot be deleted through Prism:
+1. Critical OS paths are hardcoded as **Protected** and cannot be deleted through Syslens:
    - **Windows**: `C:\Windows\System32`, `SysWOW64`, `WinSxS`, `Boot`, `Program Files`, drivers, registry hives.
    - **Linux**: `/bin`, `/sbin`, `/usr/bin`, `/usr/sbin`, `/lib`, `/lib64`, `/boot`, `/etc`, `/sys`, `/proc`, `/dev`.
 2. All deletions go to the **Recycle Bin / Trash** via `send2trash`—nothing is permanently erased.
+
+---
+
+## Architecture
+
+- **`backend/`** — Python FastAPI + `psutil` + `send2trash` (`scanner.py`, `process_mgr.py`, `duplicate_finder.py`, `safety_rules.py`, `cleanup.py`, `ai_classifier.py`)
+- **`renderer/`** — React + TypeScript + Vite + Recharts UI
+- **`electron/`** — Desktop shell that auto-launches the bundled Python backend in production
+- **`tests/backend/`** — Pytest unit & API test suite
 
 ---
 

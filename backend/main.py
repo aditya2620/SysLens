@@ -16,15 +16,19 @@ from process_mgr import find_locking_processes, list_processes, terminate_proces
 from scanner import get_drives_overview, scan_directory
 
 app = FastAPI(
-    title="Prism API",
+    title="Syslens API",
     description="Smart Disk & Process Intelligence Backend",
     version="0.1.0",
 )
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
+    allow_origins=[
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "null",
+    ],
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -42,7 +46,7 @@ class RecycleRequest(BaseModel):
 
 @app.get("/api/health")
 def health() -> dict:
-    return {"status": "ok", "service": "prism-backend", "version": "0.1.0"}
+    return {"status": "ok", "service": "syslens-backend", "version": "0.1.0"}
 
 
 @app.get("/api/system/overview")
@@ -119,3 +123,9 @@ def api_cleanup_suggestions() -> dict:
 @app.post("/api/cleanup/recycle")
 def api_cleanup_recycle(req: RecycleRequest) -> dict:
     return recycle_paths(req.paths)
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    uvicorn.run(app, host="127.0.0.1", port=8000)

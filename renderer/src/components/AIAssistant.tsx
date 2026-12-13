@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Send, Sparkles } from 'lucide-react';
+import { Loader2, Send, Sparkles } from 'lucide-react';
 import { api } from '../api';
 import type { AIExplainResponse } from '../types';
 import { SafetyBadge } from './SafetyBadge';
@@ -21,10 +21,12 @@ export function AIAssistant({ initialTargetPath, initialProcessName }: AIAssista
   const [processName, setProcessName] = useState(initialProcessName ?? '');
   const [answer, setAnswer] = useState<AIExplainResponse | null>(null);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const ask = async () => {
     if (!query.trim()) return;
     setLoading(true);
+    setError(null);
     try {
       const res = await api.explainAI({
         query,
@@ -32,6 +34,8 @@ export function AIAssistant({ initialTargetPath, initialProcessName }: AIAssista
         process_name: processName.trim() || undefined,
       });
       setAnswer(res);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Inspection request failed');
     } finally {
       setLoading(false);
     }
@@ -42,7 +46,7 @@ export function AIAssistant({ initialTargetPath, initialProcessName }: AIAssista
       <div className="card" style={{ padding: 20 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
           <Sparkles size={18} color="#22d3ee" />
-          <div style={{ fontWeight: 700, fontSize: 16 }}>Prism Smart Inspector (Local)</div>
+          <div style={{ fontWeight: 700, fontSize: 16 }}>Syslens Smart Inspector (Local)</div>
         </div>
 
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 10 }}>
@@ -70,10 +74,17 @@ export function AIAssistant({ initialTargetPath, initialProcessName }: AIAssista
             onKeyDown={(e) => e.key === 'Enter' && ask()}
           />
           <button className="btn btn-primary" disabled={loading} onClick={ask}>
-            <Send size={14} /> {loading ? 'Thinking...' : 'Ask'}
+            {loading ? <Loader2 size={14} className="spin" /> : <Send size={14} />}
+            {loading ? 'Inspecting...' : 'Inspect'}
           </button>
         </div>
       </div>
+
+      {error && (
+        <div className="card" style={{ padding: 12, borderColor: 'rgba(239,68,68,0.4)', color: '#fca5a5', fontSize: 13 }}>
+          {error}
+        </div>
+      )}
 
       {answer && (
         <div className="card" style={{ padding: 20 }}>

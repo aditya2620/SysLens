@@ -47,6 +47,9 @@ def recycle_paths(paths: list[str]) -> dict[str, Any]:
         size = _path_size(norm)
         try:
             send2trash(norm)
+            if os.path.exists(norm):
+                errors.append({"path": norm, "error": "Item could not be moved to Recycle Bin (it may be locked or protected)."})
+                continue
             recycled.append(norm)
             freed_bytes += size
         except Exception as exc:

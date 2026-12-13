@@ -14,6 +14,8 @@ export function CleanupWizard() {
     try {
       const data = await api.cleanupSuggestions();
       setSuggestions(data.suggestions);
+    } catch (err) {
+      setResultMsg(err instanceof Error ? err.message : 'Failed to load cleanup suggestions');
     } finally {
       setLoading(false);
     }
