@@ -11,7 +11,7 @@
     "dev": "concurrently -n API,UI -c cyan,magenta \"npm run dev:backend\" \"npm run dev:renderer\"",
     "build:renderer": "npm --prefix renderer run build",
     "build:electron": "tsc -p electron/tsconfig.json",
-    "build:backend": "cd backend && python -m PyInstaller --onefile --name syslens-backend --distpath dist main.py",
+    "build:backend": "cd backend && python -m PyInstaller --onefile --name syslens-backend --distpath dist --exclude-module tkinter --exclude-module unittest --exclude-module pydoc main.py",
     "build:all": "npm run build:renderer && npm run build:electron && npm run build:backend",
     "dist": "npm run build:all && electron-builder",
     "test:backend": "python -m pytest tests/backend -v"
@@ -25,6 +25,7 @@
   "build": {
     "appId": "app.syslens.desktop",
     "productName": "Syslens",
+    "compression": "maximum",
     "directories": {
       "output": "release"
     },
