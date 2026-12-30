@@ -11,6 +11,7 @@ export function CleanupWizard() {
   const [resultMsg, setResultMsg] = useState<string | null>(null);
 
   const load = async (clearStatus = true) => {
+    if (loading) return;
     setLoading(true);
     if (clearStatus) setResultMsg(null);
     try {

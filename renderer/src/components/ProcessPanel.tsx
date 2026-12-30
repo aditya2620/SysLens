@@ -14,6 +14,7 @@ export function ProcessPanel() {
   const [message, setMessage] = useState<string | null>(null);
 
   const load = async (targetView = view) => {
+    if (loading) return;
     setLoading(true);
     setMessage(null);
     try {

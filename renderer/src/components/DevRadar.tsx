@@ -14,6 +14,7 @@ export function DevRadar({ defaultPath }: { defaultPath: string }) {
   const [error, setError] = useState<string | null>(null);
 
   const scan = async (target = pathInput, clearStatus = true) => {
+    if (loading) return;
     setLoading(true);
     setError(null);
     if (clearStatus) setStatus(null);

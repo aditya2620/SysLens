@@ -141,6 +141,7 @@ export function FileExplorer({ initialPath }: FileExplorerProps) {
   };
 
   const runScan = async (target: string, clearStatus = true) => {
+    if (loading) return null;
     setLoading(true);
     setError(null);
     if (clearStatus) setStatusMsg(null);

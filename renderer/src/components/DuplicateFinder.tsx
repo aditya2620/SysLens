@@ -11,6 +11,7 @@ export function DuplicateFinder({ defaultPath }: { defaultPath: string }) {
   const [status, setStatus] = useState<string | null>(null);
 
   const scan = async (clearStatus = true) => {
+    if (loading) return;
     setLoading(true);
     if (clearStatus) setStatus(null);
     try {

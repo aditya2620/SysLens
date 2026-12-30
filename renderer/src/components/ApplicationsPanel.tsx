@@ -74,6 +74,7 @@ export function ApplicationsPanel({ onExplorePath }: ApplicationsPanelProps) {
   const [error, setError] = useState<string | null>(null);
 
   const load = async (targetCategory = category) => {
+    if (loading) return;
     setLoading(true);
     setError(null);
     try {
