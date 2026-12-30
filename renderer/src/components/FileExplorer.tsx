@@ -3,6 +3,7 @@ import { ArrowUp, Folder, File, Search, Trash2, RefreshCw, Loader2 } from 'lucid
 import { ResponsiveContainer, Treemap, Tooltip } from 'recharts';
 import { api, formatBytes } from '../api';
 import type { ScanItem, ScanResult } from '../types';
+import { PathInput } from './PathInput';
 import { SafetyBadge } from './SafetyBadge';
 
 interface FileExplorerProps {
@@ -185,13 +186,11 @@ export function FileExplorer({ initialPath, onAskAI }: FileExplorerProps) {
         >
           <ArrowUp size={15} />
         </button>
-        <input
-          className="input mono"
-          style={{ flex: 1 }}
+        <PathInput
           value={pathInput}
-          onChange={(e) => setPathInput(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && runScan(pathInput)}
-          placeholder="Enter folder or drive path (e.g. C:\Users\...)"
+          onChange={setPathInput}
+          onSubmit={(val) => runScan(val)}
+          placeholder="Enter folder or drive path (e.g. C:\)"
         />
         <button className="btn btn-primary" disabled={loading} onClick={() => runScan(pathInput)}>
           {loading ? <Loader2 size={15} className="spin" /> : <RefreshCw size={15} />}

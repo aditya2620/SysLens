@@ -128,3 +128,50 @@ def scan_directory(target_path: str, max_items: int = 100, max_depth: int = 3) -
         "total_children": len(children),
         "children": children[:max_items],
     }
+
+
+def suggest_paths(query: str, include_files: bool = False, limit: int = 20) -> list[str]:
+    """Return fast Windows/Linux Explorer-style path autocomplete suggestions."""
+    raw = (query or "").strip()
+    if not raw:
+        drives = [d["mountpoint"] for d in get_drives_overview()]
+        home = os.path.expanduser("~")
+        return [home, *[d for d in drives if d != home]][:limit]
+
+    expanded = os.path.expanduser(raw)
+    ends_with_sep = expanded.endswith(("\\", "/"))
+
+    if ends_with_sep or os.path.isdir(expanded):
+        if ends_with_sep:
+            parent_dir = expanded
+            prefix = ""
+        else:
+            parent_dir = os.path.dirname(expanded) or expanded
+            prefix = os.path.basename(expanded).lower()
+    else:
+        parent_dir = os.path.dirname(expanded)
+        prefix = os.path.basename(expanded).lower()
+
+    if not parent_dir or not os.path.isdir(parent_dir):
+        return []
+
+    dirs: list[str] = []
+    files: list[str] = []
+    try:
+        with os.scandir(parent_dir) as it:
+            for entry in it:
+                try:
+                    if prefix and not entry.name.lower().startswith(prefix):
+                        continue
+                    if entry.is_dir(follow_symlinks=False):
+                        dirs.append(entry.path)
+                    elif include_files and entry.is_file(follow_symlinks=False):
+                        files.append(entry.path)
+                except OSError:
+                    continue
+    except OSError:
+        return []
+
+    dirs.sort(key=str.lower)
+    files.sort(key=str.lower)
+    return (dirs + files)[:limit]

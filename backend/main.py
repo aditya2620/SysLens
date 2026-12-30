@@ -14,7 +14,7 @@ from apps_mgr import list_applications
 from cleanup import get_safe_cleanup_suggestions, recycle_paths
 from duplicate_finder import find_duplicates
 from process_mgr import find_locking_processes, list_processes, terminate_process
-from scanner import get_drives_overview, scan_directory
+from scanner import get_drives_overview, scan_directory, suggest_paths
 from startup_mgr import list_open_ports, list_startup_apps
 
 app = FastAPI(
@@ -74,6 +74,14 @@ def api_scan(
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except PermissionError as exc:
         raise HTTPException(status_code=403, detail=str(exc)) from exc
+
+
+@app.get("/api/paths/suggest")
+def api_suggest_paths(
+    q: str = Query(default=""),
+    include_files: bool = Query(default=False),
+) -> dict:
+    return {"suggestions": suggest_paths(q, include_files=include_files)}
 
 
 @app.get("/api/processes")

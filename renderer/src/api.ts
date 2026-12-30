@@ -29,6 +29,10 @@ export const api = {
   overview: () => request<SystemOverview>('/api/system/overview'),
   scan: (path: string) =>
     request<ScanResult>(`/api/scan?path=${encodeURIComponent(path)}`),
+  suggestPaths: (q: string, includeFiles = false) =>
+    request<{ suggestions: string[] }>(
+      `/api/paths/suggest?q=${encodeURIComponent(q)}&include_files=${includeFiles}`,
+    ),
   processes: () =>
     request<{ count: number; processes: ProcessItem[] }>('/api/processes'),
   applications: () =>

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Copy, Loader2, Search, Trash2 } from 'lucide-react';
 import { api, formatBytes } from '../api';
 import type { DuplicateResult } from '../types';
+import { PathInput } from './PathInput';
 
 export function DuplicateFinder({ defaultPath }: { defaultPath: string }) {
   const [pathInput, setPathInput] = useState(defaultPath);
@@ -32,11 +33,10 @@ export function DuplicateFinder({ defaultPath }: { defaultPath: string }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <div className="card" style={{ padding: 14, display: 'flex', gap: 10 }}>
-        <input
-          className="input mono"
-          style={{ flex: 1 }}
+        <PathInput
           value={pathInput}
-          onChange={(e) => setPathInput(e.target.value)}
+          onChange={setPathInput}
+          onSubmit={() => scan()}
           placeholder="Folder to scan for duplicates..."
         />
         <button className="btn btn-primary" disabled={loading} onClick={() => scan()}>

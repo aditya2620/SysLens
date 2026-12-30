@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Loader2, Send, Sparkles } from 'lucide-react';
 import { api } from '../api';
 import type { AIExplainResponse } from '../types';
+import { PathInput } from './PathInput';
 import { SafetyBadge } from './SafetyBadge';
 
 interface AIAssistantProps {
@@ -50,11 +51,11 @@ export function AIAssistant({ initialTargetPath, initialProcessName }: AIAssista
         </div>
 
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 10 }}>
-          <input
-            className="input mono"
-            placeholder="Optional file/folder path..."
+          <PathInput
             value={targetPath}
-            onChange={(e) => setTargetPath(e.target.value)}
+            onChange={setTargetPath}
+            includeFiles
+            placeholder="Optional file/folder path..."
           />
           <input
             className="input mono"
