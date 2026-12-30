@@ -10,14 +10,15 @@ SysLens is a **100% local, cross-platform (Windows & Linux)** disk, process, and
 ┌────────────────────────────────────────────────────────────┐
 │                Electron / Browser UI (React)               │
 │                  http://localhost:5173                     │
-│  Dashboard · Disk Explorer · Processes · Duplicates ·      │
-│  Safe Cleanup · Smart Inspector                            │
+│  Dashboard · Disk Explorer · Applications · Dev & Cache Radar ·
+  Processes & Ports · Duplicates · Safe Cleanup
 └─────────────────────────────┬──────────────────────────────┘
                               │ HTTP REST (127.0.0.1:8000)
 ┌─────────────────────────────▼──────────────────────────────┐
 │                 Python FastAPI Backend                     │
-│  scanner.py · safety_rules.py · process_mgr.py ·           │
-│  duplicate_finder.py · cleanup.py · ai_classifier.py       │
+│  scanner.py · apps_mgr.py · startup_mgr.py · dev_radar.py ·│
+│  safety_rules.py · process_mgr.py · duplicate_finder.py ·  │
+│  cleanup.py                                                │
 └─────────────────────────────┬──────────────────────────────┘
                               │
         ┌─────────────────────┼─────────────────────┐
@@ -55,8 +56,12 @@ SysLens is a **100% local, cross-platform (Windows & Linux)** disk, process, and
 - **`get_safe_cleanup_suggestions()`**: Scans OS-specific temp and package-manager cache folders (`%TEMP%`, `C:\Windows\Temp`, `npm-cache`, `pip\cache` on Windows; `/tmp`, `~/.cache`, `~/.cache/pip`, `~/.npm/_cacache` on Linux).
 - **`recycle_paths(paths)`**: Blocks any `danger`-classified path, moves approved items to the OS Recycle Bin / Trash using `send2trash`, and verifies whether the item was actually removed.
 
-### 6. Local Smart Inspector (`backend/ai_classifier.py`)
-- **`explain_with_ai()`**: Runs 100% locally (no external AI APIs). Explains why a file/folder is `safe`, `review`, or `danger`, reports its disk size and any locking processes, or explains what a running process does.
+### 6. Applications & Startup Inspector (`backend/apps_mgr.py`, `backend/startup_mgr.py`)
+- **`list_applications()`**: Reads installed and system apps (Windows Registry / `SystemApps` and Linux `.desktop` entries), matches active `psutil` processes for live RAM/CPU/PIDs, and flags apps inactive for 60+ days.
+- **`list_startup_apps()` & `list_open_ports()`**: Lists boot-time Run/Autostart entries with live RAM impact, and maps listening/established TCP & UDP ports to owning processes.
+
+### 7. Dev & Cache Radar (`backend/dev_radar.py`)
+- **`scan_dev_caches()`**: Uses early-stop `os.scandir` traversal to locate `node_modules`, `.venv`, `venv`, `__pycache__`, `.gradle`, `.next`, and `target/` directories, flagging stale caches untouched for 30+ days.
 
 ---
 

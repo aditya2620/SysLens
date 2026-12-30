@@ -69,6 +69,8 @@ export function ApplicationsPanel({ onExplorePath }: ApplicationsPanelProps) {
   const [category, setCategory] = useState<'installed' | 'system' | 'startup'>('installed');
   const [activityFilter, setActivityFilter] = useState<'all' | 'running' | 'unused_long_time'>('all');
   const [search, setSearch] = useState('');
+  const [sortBy, setSortBy] = useState<'name' | 'ram' | 'size' | 'last_active'>('ram');
+  const [sortAsc, setSortAsc] = useState(false);
   const [selectedApp, setSelectedApp] = useState<AppItem | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -104,20 +106,38 @@ export function ApplicationsPanel({ onExplorePath }: ApplicationsPanelProps) {
     }
   };
 
+  const toggleSort = (col: 'name' | 'ram' | 'size' | 'last_active') => {
+    if (sortBy === col) {
+      setSortAsc((prev) => !prev);
+    } else {
+      setSortBy(col);
+      setSortAsc(col === 'name');
+    }
+  };
+
+  const sortIcon = (col: 'name' | 'ram' | 'size' | 'last_active') =>
+    sortBy === col ? (sortAsc ? ' ↑' : ' ↓') : '';
+
   const apps = data?.applications ?? [];
   const categoryApps = apps.filter((a) => a.category === category);
-  const visible = categoryApps.filter((a) => {
-    if (activityFilter === 'running' && !a.is_running) return false;
-    if (activityFilter === 'unused_long_time' && a.activity_status !== 'unused_long_time') return false;
-    if (search) {
-      const q = search.toLowerCase();
-      return (
-        a.name.toLowerCase().includes(q) ||
-        a.publisher.toLowerCase().includes(q)
-      );
-    }
-    return true;
-  });
+  const visible = categoryApps
+    .filter((a) => {
+      if (activityFilter === 'running' && !a.is_running) return false;
+      if (activityFilter === 'unused_long_time' && a.activity_status !== 'unused_long_time') return false;
+      if (search) {
+        const q = search.toLowerCase();
+        return a.name.toLowerCase().includes(q) || a.publisher.toLowerCase().includes(q);
+      }
+      return true;
+    })
+    .sort((a, b) => {
+      let cmp = 0;
+      if (sortBy === 'name') cmp = a.name.localeCompare(b.name);
+      else if (sortBy === 'ram') cmp = a.ram_mb - b.ram_mb;
+      else if (sortBy === 'size') cmp = (a.size_mb ?? -1) - (b.size_mb ?? -1);
+      else cmp = (a.last_active ?? '').localeCompare(b.last_active ?? '');
+      return sortAsc ? cmp : -cmp;
+    });
 
   const runningInCategory = categoryApps.filter((a) => a.is_running);
   const totalRamMb = runningInCategory.reduce((sum, a) => sum + a.ram_mb, 0);
@@ -282,11 +302,11 @@ export function ApplicationsPanel({ onExplorePath }: ApplicationsPanelProps) {
           <table className="data-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
             <thead>
               <tr style={{ textAlign: 'left', borderBottom: '1px solid var(--border)', color: 'var(--muted)' }}>
-                <th style={{ padding: '10px 14px' }}>Application</th>
+                <th style={{ padding: '10px 14px', cursor: 'pointer' }} onClick={() => toggleSort('name')}>Application{sortIcon('name')}</th>
                 <th style={{ padding: '10px 14px' }}>Status</th>
-                <th style={{ padding: '10px 14px' }}>RAM</th>
-                <th style={{ padding: '10px 14px' }}>Disk Size</th>
-                <th style={{ padding: '10px 14px' }}>Last Active</th>
+                <th style={{ padding: '10px 14px', cursor: 'pointer' }} onClick={() => toggleSort('ram')}>RAM{sortIcon('ram')}</th>
+                <th style={{ padding: '10px 14px', cursor: 'pointer' }} onClick={() => toggleSort('size')}>Disk Size{sortIcon('size')}</th>
+                <th style={{ padding: '10px 14px', cursor: 'pointer' }} onClick={() => toggleSort('last_active')}>Last Active{sortIcon('last_active')}</th>
               </tr>
             </thead>
             <tbody>

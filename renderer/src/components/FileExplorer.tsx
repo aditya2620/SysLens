@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowUp, Folder, File, Search, Trash2, RefreshCw, Loader2, X } from 'lucide-react';
+import { ArrowUp, ExternalLink, Folder, File, Search, Trash2, RefreshCw, Loader2, X } from 'lucide-react';
 import { ResponsiveContainer, Treemap, Tooltip } from 'recharts';
 import { api, formatBytes } from '../api';
 import type { ScanItem, ScanResult } from '../types';
@@ -297,6 +297,15 @@ export function FileExplorer({ initialPath }: FileExplorerProps) {
           {loading ? <Loader2 size={15} className="spin" /> : <RefreshCw size={15} />}
           {loading ? 'Scanning...' : 'Scan'}
         </button>
+        {result?.path && (
+          <button
+            className="btn"
+            onClick={() => api.openInOS(result.path)}
+            title="Open current folder in OS File Explorer"
+          >
+            <ExternalLink size={14} /> Open
+          </button>
+        )}
         {selectedPaths.length > 0 && (
           <button
             className="btn btn-danger"

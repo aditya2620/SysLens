@@ -10,6 +10,8 @@ export function ProcessPanel() {
   const [ports, setPorts] = useState<PortItem[]>([]);
   const [filter, setFilter] = useState<'all' | ProcessRisk>('all');
   const [search, setSearch] = useState('');
+  const [sortBy, setSortBy] = useState<'name' | 'pid' | 'memory'>('memory');
+  const [sortAsc, setSortAsc] = useState(false);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
@@ -55,11 +57,30 @@ export function ProcessPanel() {
     }
   };
 
-  const visible = processes.filter((p) => {
-    if (filter !== 'all' && p.risk !== filter) return false;
-    if (search && !p.name.toLowerCase().includes(search.toLowerCase())) return false;
-    return true;
-  });
+  const toggleSort = (col: 'name' | 'pid' | 'memory') => {
+    if (sortBy === col) setSortAsc((p) => !p);
+    else {
+      setSortBy(col);
+      setSortAsc(col === 'name');
+    }
+  };
+
+  const sortIcon = (col: 'name' | 'pid' | 'memory') =>
+    sortBy === col ? (sortAsc ? ' ↑' : ' ↓') : '';
+
+  const visible = processes
+    .filter((p) => {
+      if (filter !== 'all' && p.risk !== filter) return false;
+      if (search && !p.name.toLowerCase().includes(search.toLowerCase())) return false;
+      return true;
+    })
+    .sort((a, b) => {
+      let cmp = 0;
+      if (sortBy === 'name') cmp = a.name.localeCompare(b.name);
+      else if (sortBy === 'pid') cmp = a.pid - b.pid;
+      else cmp = a.memory_mb - b.memory_mb;
+      return sortAsc ? cmp : -cmp;
+    });
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -176,9 +197,9 @@ export function ProcessPanel() {
         <table className="data-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
           <thead>
             <tr style={{ textAlign: 'left', borderBottom: '1px solid var(--border)', color: 'var(--muted)' }}>
-              <th style={{ padding: '10px 14px' }}>Process</th>
-              <th style={{ padding: '10px 14px' }}>PID</th>
-              <th style={{ padding: '10px 14px' }}>RAM</th>
+              <th style={{ padding: '10px 14px', cursor: 'pointer' }} onClick={() => toggleSort('name')}>Process{sortIcon('name')}</th>
+              <th style={{ padding: '10px 14px', cursor: 'pointer' }} onClick={() => toggleSort('pid')}>PID{sortIcon('pid')}</th>
+              <th style={{ padding: '10px 14px', cursor: 'pointer' }} onClick={() => toggleSort('memory')}>RAM{sortIcon('memory')}</th>
               <th style={{ padding: '10px 14px' }}>Safety</th>
               <th style={{ padding: '10px 14px' }}>What it does</th>
               <th style={{ padding: '10px 14px', textAlign: 'right' }}>Actions</th>

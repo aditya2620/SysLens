@@ -48,6 +48,11 @@ export const api = {
     ),
   devRadar: (path: string) =>
     request<DevRadarResponse>(`/api/dev-radar?path=${encodeURIComponent(path)}`),
+  openInOS: (path: string) =>
+    request<{ opened: string }>('/api/system/open-folder', {
+      method: 'POST',
+      body: JSON.stringify({ path }),
+    }),
   killProcess: (pid: number) =>
     request<{ terminated: boolean; pid: number; name: string }>(
       `/api/processes/${pid}/kill`,

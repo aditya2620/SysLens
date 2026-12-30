@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Copy, Loader2, Search, Trash2 } from 'lucide-react';
+import { Copy, ExternalLink, Loader2, Search, Trash2 } from 'lucide-react';
 import { api, formatBytes } from '../api';
 import type { DuplicateResult } from '../types';
 import { PathInput } from './PathInput';
@@ -90,9 +90,18 @@ export function DuplicateFinder({ defaultPath }: { defaultPath: string }) {
                     <span>{formatBytes(g.size_bytes)} each</span>
                     <span style={{ color: 'var(--muted)', fontWeight: 400 }}>({formatBytes(g.wasted_bytes)} wasted)</span>
                   </div>
-                  <button className="btn btn-danger" onClick={() => recycleDuplicates(g.duplicates)}>
-                    <Trash2 size={13} /> Keep 1, Recycle {g.duplicates.length}
-                  </button>
+                  <div style={{ display: 'flex', gap: 6 }}>
+                    <button
+                      className="btn"
+                      onClick={() => api.openInOS(g.keep)}
+                      title="Open folder in OS File Explorer"
+                    >
+                      <ExternalLink size={13} />
+                    </button>
+                    <button className="btn btn-danger" onClick={() => recycleDuplicates(g.duplicates)}>
+                      <Trash2 size={13} /> Keep 1, Recycle {g.duplicates.length}
+                    </button>
+                  </div>
                 </div>
                 <div className="mono" style={{ fontSize: 12, color: '#34d399' }}>KEEP: {g.keep}</div>
                 {g.duplicates.map((d) => (

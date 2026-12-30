@@ -10,11 +10,12 @@
 
 ## Features
 
-- **Smart Disk Scanner & Treemap** — Scan any drive or directory, visualize space hogs with an interactive treemap & sortable list, and see `Safe` / `Review` / `Protected` tags on every item.
-- **Local Smart Inspector** — Inspect any file, folder, or running process 100% locally (rule engine + open-file lock detection) with zero external APIs or cloud keys.
-- **Running Process Analyzer** — Inspect live RAM/CPU usage, filter by risk (`Critical System`, `Trusted App`, `Safe to End`, `Background`), and safely terminate non-critical tasks.
-- **Duplicate File Detector** — Two-pass size + SHA-256 hash scanner to find exact duplicates and reclaim wasted space.
-- **Safe Cleanup Wizard** — Aggregates temp files and dev caches (`pip`, `npm`, `/tmp`, `Temp`) with Trash/Recycle Bin (`send2trash`) protection. **Never auto-deletes** and **hardcodes OS system paths as untouchable**.
+- **Interactive Disk Explorer & Drill-Down Treemap** — Scan any drive or folder with Explorer-style path autocomplete, click any folder block in the treemap to dive inside, inspect inline file locks, bulk-select items, or open folders directly in your OS file manager.
+- **Applications & Startup Inspector** — Separate **Installed Apps**, **System Apps**, and **Startup Apps** views showing live RAM usage, running PIDs, disk size, and apps inactive for 60+ days.
+- **Dev & Cache Radar** — Fast early-stop scanner for stale `node_modules`, `.venv`, `venv`, `__pycache__`, `.gradle`, `.next`, and `target/` caches.
+- **Processes & Open Ports** — Monitor live RAM/CPU usage, filter by risk (`Critical System`, `Trusted App`, `Safe to End`, `Background`), terminate non-critical tasks, and inspect listening/established TCP & UDP ports.
+- **Duplicate File Detector** — Multi-pass size + SHA-256 hash scanner to find exact duplicates and reclaim wasted space.
+- **Safe Cleanup Wizard** — Aggregates temp files and dev caches (`pip`, `npm`, `/tmp`, `Temp`) with **Select All** / per-group selection and Recycle Bin (`send2trash`) protection. **Never auto-deletes** and **hardcodes OS system paths as untouchable**.
 
 ---
 
@@ -100,7 +101,7 @@ This bundles the Python FastAPI backend with PyInstaller, compiles the React UI 
 
 ## Architecture
 
-- **`backend/`** — Python FastAPI + `psutil` + `send2trash` (`scanner.py`, `process_mgr.py`, `duplicate_finder.py`, `safety_rules.py`, `cleanup.py`, `ai_classifier.py`)
+- **`backend/`** — Python FastAPI + `psutil` + `send2trash` (`scanner.py`, `apps_mgr.py`, `startup_mgr.py`, `dev_radar.py`, `process_mgr.py`, `duplicate_finder.py`, `safety_rules.py`, `cleanup.py`)
 - **`renderer/`** — React + TypeScript + Vite + Recharts UI
 - **`electron/`** — Desktop shell that auto-launches the bundled Python backend in production
 - **`tests/backend/`** — Pytest unit & API test suite

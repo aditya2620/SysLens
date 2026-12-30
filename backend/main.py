@@ -47,6 +47,10 @@ class RecycleRequest(BaseModel):
     paths: list[str]
 
 
+class OpenFolderRequest(BaseModel):
+    path: str
+
+
 @app.get("/api/health")
 def health() -> dict:
     return {"status": "ok", "service": "syslens-backend", "version": "0.1.0"}
@@ -157,6 +161,21 @@ def api_cleanup_suggestions() -> dict:
 @app.post("/api/cleanup/recycle")
 def api_cleanup_recycle(req: RecycleRequest) -> dict:
     return recycle_paths(req.paths)
+
+
+@app.post("/api/system/open-folder")
+def api_open_folder(req: OpenFolderRequest) -> dict:
+    import subprocess
+
+    resolved = os.path.abspath(os.path.expanduser(req.path))
+    if not os.path.exists(resolved):
+        raise HTTPException(status_code=404, detail=f"Path not found: {resolved}")
+    folder = resolved if os.path.isdir(resolved) else os.path.dirname(resolved)
+    if os.name == "nt":
+        os.startfile(folder)
+    else:
+        subprocess.Popen(["xdg-open", folder])
+    return {"opened": folder}
 
 
 if __name__ == "__main__":

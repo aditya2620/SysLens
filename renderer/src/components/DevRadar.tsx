@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Code2, Loader2, RefreshCw, Trash2 } from 'lucide-react';
+import { Code2, ExternalLink, Loader2, RefreshCw, Trash2 } from 'lucide-react';
 import { api, formatBytes } from '../api';
 import type { DevRadarResponse } from '../types';
 import { PathInput } from './PathInput';
@@ -12,6 +12,25 @@ export function DevRadar({ defaultPath }: { defaultPath: string }) {
   const [cleaning, setCleaning] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [sortBy, setSortBy] = useState<'name' | 'size' | 'age'>('size');
+  const [sortAsc, setSortAsc] = useState(false);
+
+  const toggleSort = (col: 'name' | 'size' | 'age') => {
+    if (sortBy === col) setSortAsc((p) => !p);
+    else {
+      setSortBy(col);
+      setSortAsc(col === 'name');
+    }
+  };
+  const sortIcon = (col: 'name' | 'size' | 'age') => (sortBy === col ? (sortAsc ? ' ↑' : ' ↓') : '');
+
+  const sortedItems = [...(data?.items ?? [])].sort((a, b) => {
+    let cmp = 0;
+    if (sortBy === 'name') cmp = `${a.project}/${a.name}`.localeCompare(`${b.project}/${b.name}`);
+    else if (sortBy === 'size') cmp = a.size_bytes - b.size_bytes;
+    else cmp = a.inactive_days - b.inactive_days;
+    return sortAsc ? cmp : -cmp;
+  });
 
   const scan = async (target = pathInput, clearStatus = true) => {
     if (loading) return;
@@ -157,14 +176,15 @@ export function DevRadar({ defaultPath }: { defaultPath: string }) {
                       title="Select all"
                     />
                   </th>
-                  <th style={{ padding: '10px 14px' }}>Project / Folder</th>
+                  <th style={{ padding: '10px 14px', cursor: 'pointer' }} onClick={() => toggleSort('name')}>Project / Folder{sortIcon('name')}</th>
                   <th style={{ padding: '10px 14px' }}>Type</th>
-                  <th style={{ padding: '10px 14px' }}>Size</th>
-                  <th style={{ padding: '10px 14px' }}>Last Touched</th>
+                  <th style={{ padding: '10px 14px', cursor: 'pointer' }} onClick={() => toggleSort('size')}>Size{sortIcon('size')}</th>
+                  <th style={{ padding: '10px 14px', cursor: 'pointer' }} onClick={() => toggleSort('age')}>Last Touched{sortIcon('age')}</th>
+                  <th style={{ padding: '10px 14px', textAlign: 'right' }}>Open</th>
                 </tr>
               </thead>
               <tbody>
-                {data.items.map((item) => (
+                {sortedItems.map((item) => (
                   <tr key={item.path} style={{ borderBottom: '1px solid var(--border)' }}>
                     <td style={{ padding: '10px 14px' }}>
                       <input
@@ -195,6 +215,16 @@ export function DevRadar({ defaultPath }: { defaultPath: string }) {
                       >
                         {item.inactive_days}d ago ({item.last_modified})
                       </span>
+                    </td>
+                    <td style={{ padding: '10px 14px', textAlign: 'right' }}>
+                      <button
+                        className="btn"
+                        style={{ padding: '5px 8px' }}
+                        onClick={() => api.openInOS(item.path)}
+                        title="Open in OS File Explorer"
+                      >
+                        <ExternalLink size={13} />
+                      </button>
                     </td>
                   </tr>
                 ))}
