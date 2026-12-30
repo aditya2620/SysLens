@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Copy, Cpu, FolderTree, LayoutDashboard, ShieldCheck, Sparkles } from 'lucide-react';
+import { AppWindow, Copy, Cpu, FolderTree, LayoutDashboard, ShieldCheck, Sparkles } from 'lucide-react';
 import { api } from './api';
 import { AIAssistant } from './components/AIAssistant';
+import { ApplicationsPanel } from './components/ApplicationsPanel';
 import { CleanupWizard } from './components/CleanupWizard';
 import { Dashboard } from './components/Dashboard';
 import { DuplicateFinder } from './components/DuplicateFinder';
@@ -9,7 +10,7 @@ import { FileExplorer } from './components/FileExplorer';
 import { ProcessPanel } from './components/ProcessPanel';
 import type { ProcessItem, ScanItem, SystemOverview } from './types';
 
-type Tab = 'dashboard' | 'explorer' | 'processes' | 'duplicates' | 'cleanup' | 'ai';
+type Tab = 'dashboard' | 'explorer' | 'applications' | 'processes' | 'duplicates' | 'cleanup' | 'ai';
 
 export function App() {
   const [tab, setTab] = useState<Tab>('dashboard');
@@ -32,6 +33,7 @@ export function App() {
   const navItems: { id: Tab; label: string; icon: JSX.Element }[] = [
     { id: 'dashboard', label: 'Dashboard', icon: <LayoutDashboard size={17} /> },
     { id: 'explorer', label: 'Disk Explorer', icon: <FolderTree size={17} /> },
+    { id: 'applications', label: 'Applications', icon: <AppWindow size={17} /> },
     { id: 'processes', label: 'Processes', icon: <Cpu size={17} /> },
     { id: 'duplicates', label: 'Duplicates', icon: <Copy size={17} /> },
     { id: 'cleanup', label: 'Safe Cleanup', icon: <ShieldCheck size={17} /> },
@@ -129,6 +131,7 @@ export function App() {
         {tab === 'explorer' && (
           <FileExplorer key={explorerPath} initialPath={explorerPath} onAskAI={handleAskFileAI} />
         )}
+        {tab === 'applications' && <ApplicationsPanel onExplorePath={handleScanPath} />}
         {tab === 'processes' && <ProcessPanel onAskAI={handleAskProcAI} />}
         {tab === 'duplicates' && (
           <DuplicateFinder

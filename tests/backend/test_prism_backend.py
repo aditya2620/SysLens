@@ -77,3 +77,12 @@ def test_local_inspector_explain():
     body = res.json()
     assert body["source"] == "local-rule-engine"
     assert "explanation" in body
+
+
+def test_applications_endpoint():
+    res = client.get("/api/applications")
+    assert res.status_code == 200
+    body = res.json()
+    assert "applications" in body
+    assert body["system_count"] >= 1
+    assert isinstance(body["applications"], list)

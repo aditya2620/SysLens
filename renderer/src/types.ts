@@ -86,3 +86,30 @@ export interface AIExplainResponse {
   category: string;
   explanation: string;
 }
+
+export interface AppItem {
+  name: string;
+  category: 'installed' | 'system';
+  publisher: string;
+  version: string;
+  stack: string;
+  install_location: string | null;
+  install_date: string | null;
+  size_mb: number | null;
+  is_running: boolean;
+  pids: number[];
+  ram_mb: number;
+  cpu_percent: number;
+  inactive_days: number | null;
+  last_active: string | null;
+  activity_status: 'running' | 'recent' | 'idle' | 'unused_long_time' | 'unknown';
+}
+
+export interface ApplicationsResponse {
+  count: number;
+  installed_count: number;
+  system_count: number;
+  running_count: number;
+  unused_count: number;
+  applications: AppItem[];
+}

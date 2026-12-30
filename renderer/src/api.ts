@@ -1,5 +1,6 @@
 import type {
   AIExplainResponse,
+  ApplicationsResponse,
   CleanupSuggestion,
   DuplicateResult,
   ProcessItem,
@@ -28,6 +29,8 @@ export const api = {
     request<ScanResult>(`/api/scan?path=${encodeURIComponent(path)}`),
   processes: () =>
     request<{ count: number; processes: ProcessItem[] }>('/api/processes'),
+  applications: () =>
+    request<ApplicationsResponse>('/api/applications'),
   killProcess: (pid: number) =>
     request<{ terminated: boolean; pid: number; name: string }>(
       `/api/processes/${pid}/kill`,

@@ -10,6 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
 from ai_classifier import explain_with_ai
+from apps_mgr import list_applications
 from cleanup import get_safe_cleanup_suggestions, recycle_paths
 from duplicate_finder import find_duplicates
 from process_mgr import find_locking_processes, list_processes, terminate_process
@@ -78,6 +79,11 @@ def api_scan(
 def api_processes(limit: int = Query(default=150, ge=10, le=500)) -> dict:
     procs = list_processes(limit=limit)
     return {"count": len(procs), "processes": procs}
+
+
+@app.get("/api/applications")
+def api_applications() -> dict:
+    return list_applications()
 
 
 @app.post("/api/processes/{pid}/kill")
