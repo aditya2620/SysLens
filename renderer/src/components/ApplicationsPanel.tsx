@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AppWindow, FolderOpen, Loader2, RefreshCw, X } from 'lucide-react';
 import { api } from '../api';
-import type { AppItem, ApplicationsResponse } from '../types';
+import type { AppItem, ApplicationsResponse, StartupResponse } from '../types';
 
 interface ApplicationsPanelProps {
   onExplorePath: (path: string) => void;
@@ -65,19 +65,25 @@ function ActivityBadge({ app }: { app: AppItem }) {
 
 export function ApplicationsPanel({ onExplorePath }: ApplicationsPanelProps) {
   const [data, setData] = useState<ApplicationsResponse | null>(null);
-  const [category, setCategory] = useState<'installed' | 'system'>('installed');
+  const [startupData, setStartupData] = useState<StartupResponse | null>(null);
+  const [category, setCategory] = useState<'installed' | 'system' | 'startup'>('installed');
   const [activityFilter, setActivityFilter] = useState<'all' | 'running' | 'unused_long_time'>('all');
   const [search, setSearch] = useState('');
   const [selectedApp, setSelectedApp] = useState<AppItem | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const load = async () => {
+  const load = async (targetCategory = category) => {
     setLoading(true);
     setError(null);
     try {
-      const res = await api.applications();
-      setData(res);
+      if (targetCategory === 'startup') {
+        const res = await api.startup();
+        setStartupData(res);
+      } else {
+        const res = await api.applications();
+        setData(res);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load applications');
     } finally {
@@ -88,6 +94,14 @@ export function ApplicationsPanel({ onExplorePath }: ApplicationsPanelProps) {
   useEffect(() => {
     load();
   }, []);
+
+  const switchCategory = (next: 'installed' | 'system' | 'startup') => {
+    setCategory(next);
+    setSelectedApp(null);
+    if (next === 'startup' && !startupData) {
+      load('startup');
+    }
+  };
 
   const apps = data?.applications ?? [];
   const categoryApps = apps.filter((a) => a.category === category);
@@ -125,22 +139,23 @@ export function ApplicationsPanel({ onExplorePath }: ApplicationsPanelProps) {
           <button
             className={`btn ${category === 'installed' ? 'btn-primary' : ''}`}
             style={{ border: 'none', padding: '6px 12px' }}
-            onClick={() => {
-              setCategory('installed');
-              setSelectedApp(null);
-            }}
+            onClick={() => switchCategory('installed')}
           >
             Installed Apps ({data?.installed_count ?? 0})
           </button>
           <button
             className={`btn ${category === 'system' ? 'btn-primary' : ''}`}
             style={{ border: 'none', padding: '6px 12px' }}
-            onClick={() => {
-              setCategory('system');
-              setSelectedApp(null);
-            }}
+            onClick={() => switchCategory('system')}
           >
             System Apps ({data?.system_count ?? 0})
+          </button>
+          <button
+            className={`btn ${category === 'startup' ? 'btn-primary' : ''}`}
+            style={{ border: 'none', padding: '6px 12px' }}
+            onClick={() => switchCategory('startup')}
+          >
+            Startup Apps ({startupData?.count ?? '…'})
           </button>
         </div>
 
@@ -152,17 +167,18 @@ export function ApplicationsPanel({ onExplorePath }: ApplicationsPanelProps) {
           onChange={(e) => setSearch(e.target.value)}
         />
 
-        {(['all', 'running', 'unused_long_time'] as const).map((f) => (
-          <button
-            key={f}
-            className={`btn ${activityFilter === f ? 'btn-primary' : ''}`}
-            onClick={() => setActivityFilter(f)}
-          >
-            {f === 'all' ? 'All' : f === 'running' ? 'Running Now' : 'Inactive 60d+'}
-          </button>
-        ))}
+        {category !== 'startup' &&
+          (['all', 'running', 'unused_long_time'] as const).map((f) => (
+            <button
+              key={f}
+              className={`btn ${activityFilter === f ? 'btn-primary' : ''}`}
+              onClick={() => setActivityFilter(f)}
+            >
+              {f === 'all' ? 'All' : f === 'running' ? 'Running Now' : 'Inactive 60d+'}
+            </button>
+          ))}
 
-        <button className="btn" onClick={load} disabled={loading}>
+        <button className="btn" onClick={() => load()} disabled={loading}>
           {loading ? <Loader2 size={14} className="spin" /> : <RefreshCw size={14} />}
           {loading ? 'Scanning...' : 'Refresh'}
         </button>
@@ -184,6 +200,52 @@ export function ApplicationsPanel({ onExplorePath }: ApplicationsPanelProps) {
         </div>
       )}
 
+      {category === 'startup' ? (
+        <div className="card" style={{ overflow: 'hidden' }}>
+          <table className="data-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+            <thead>
+              <tr style={{ textAlign: 'left', borderBottom: '1px solid var(--border)', color: 'var(--muted)' }}>
+                <th style={{ padding: '10px 14px' }}>Startup Item</th>
+                <th style={{ padding: '10px 14px' }}>Source</th>
+                <th style={{ padding: '10px 14px' }}>Status</th>
+                <th style={{ padding: '10px 14px' }}>Live RAM</th>
+                <th style={{ padding: '10px 14px' }}>Command</th>
+              </tr>
+            </thead>
+            <tbody>
+              {(startupData?.items ?? [])
+                .filter((s) => !search || s.name.toLowerCase().includes(search.toLowerCase()) || s.command.toLowerCase().includes(search.toLowerCase()))
+                .map((s) => (
+                  <tr key={`${s.source}-${s.name}`} style={{ borderBottom: '1px solid var(--border)' }}>
+                    <td style={{ padding: '10px 14px', fontWeight: 600 }}>{s.name}</td>
+                    <td style={{ padding: '10px 14px', color: 'var(--muted)' }}>{s.source}</td>
+                    <td style={{ padding: '10px 14px' }}>
+                      <span
+                        style={{
+                          padding: '3px 9px',
+                          borderRadius: 999,
+                          fontSize: 11,
+                          fontWeight: 600,
+                          background: s.is_running ? 'rgba(16, 185, 129, 0.14)' : 'rgba(148, 163, 184, 0.12)',
+                          color: s.is_running ? '#34d399' : 'var(--muted)',
+                        }}
+                      >
+                        {s.is_running ? 'Running' : 'Idle'}
+                      </span>
+                    </td>
+                    <td className="mono" style={{ padding: '10px 14px' }}>
+                      {s.is_running ? `${s.ram_mb} MB` : '—'}
+                    </td>
+                    <td className="mono" style={{ padding: '10px 14px', fontSize: 11, color: 'var(--muted)', maxWidth: 340, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={s.command}>
+                      {s.command}
+                    </td>
+                  </tr>
+                ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <>
       {/* Summary Strip */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12 }}>
         <div className="card" style={{ padding: 14 }}>
@@ -328,6 +390,8 @@ export function ApplicationsPanel({ onExplorePath }: ApplicationsPanelProps) {
           </div>
         )}
       </div>
+        </>
+      )}
     </div>
   );
 }

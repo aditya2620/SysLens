@@ -86,3 +86,13 @@ def test_applications_endpoint():
     assert "applications" in body
     assert body["system_count"] >= 1
     assert isinstance(body["applications"], list)
+
+
+def test_startup_and_ports_endpoints():
+    s_res = client.get("/api/startup")
+    assert s_res.status_code == 200
+    assert "items" in s_res.json()
+
+    p_res = client.get("/api/ports")
+    assert p_res.status_code == 200
+    assert "ports" in p_res.json()

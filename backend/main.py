@@ -15,6 +15,7 @@ from cleanup import get_safe_cleanup_suggestions, recycle_paths
 from duplicate_finder import find_duplicates
 from process_mgr import find_locking_processes, list_processes, terminate_process
 from scanner import get_drives_overview, scan_directory
+from startup_mgr import list_open_ports, list_startup_apps
 
 app = FastAPI(
     title="Syslens API",
@@ -84,6 +85,16 @@ def api_processes(limit: int = Query(default=150, ge=10, le=500)) -> dict:
 @app.get("/api/applications")
 def api_applications() -> dict:
     return list_applications()
+
+
+@app.get("/api/startup")
+def api_startup() -> dict:
+    return list_startup_apps()
+
+
+@app.get("/api/ports")
+def api_ports(limit: int = Query(default=150, ge=10, le=500)) -> dict:
+    return list_open_ports(limit=limit)
 
 
 @app.post("/api/processes/{pid}/kill")

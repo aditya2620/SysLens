@@ -3,8 +3,10 @@ import type {
   ApplicationsResponse,
   CleanupSuggestion,
   DuplicateResult,
+  PortItem,
   ProcessItem,
   ScanResult,
+  StartupResponse,
   SystemOverview,
 } from './types';
 
@@ -31,6 +33,10 @@ export const api = {
     request<{ count: number; processes: ProcessItem[] }>('/api/processes'),
   applications: () =>
     request<ApplicationsResponse>('/api/applications'),
+  startup: () =>
+    request<StartupResponse>('/api/startup'),
+  ports: () =>
+    request<{ count: number; ports: PortItem[] }>('/api/ports'),
   killProcess: (pid: number) =>
     request<{ terminated: boolean; pid: number; name: string }>(
       `/api/processes/${pid}/kill`,

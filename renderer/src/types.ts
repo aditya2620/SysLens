@@ -113,3 +113,30 @@ export interface ApplicationsResponse {
   unused_count: number;
   applications: AppItem[];
 }
+
+export interface StartupItem {
+  name: string;
+  command: string;
+  source: string;
+  impact: 'system' | 'optional';
+  is_running: boolean;
+  ram_mb: number;
+  pids: number[];
+}
+
+export interface StartupResponse {
+  count: number;
+  running_count: number;
+  total_ram_mb: number;
+  items: StartupItem[];
+}
+
+export interface PortItem {
+  pid: number;
+  process_name: string;
+  protocol: 'TCP' | 'UDP';
+  local_addr: string;
+  port: number;
+  remote_addr: string;
+  status: string;
+}

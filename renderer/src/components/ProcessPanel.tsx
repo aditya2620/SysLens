@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Loader2, RefreshCw, Search, XOctagon } from 'lucide-react';
 import { api } from '../api';
-import type { ProcessItem, ProcessRisk } from '../types';
+import type { PortItem, ProcessItem, ProcessRisk } from '../types';
 import { ProcessRiskBadge } from './SafetyBadge';
 
 interface ProcessPanelProps {
@@ -9,18 +9,25 @@ interface ProcessPanelProps {
 }
 
 export function ProcessPanel({ onAskAI }: ProcessPanelProps) {
+  const [view, setView] = useState<'processes' | 'ports'>('processes');
   const [processes, setProcesses] = useState<ProcessItem[]>([]);
+  const [ports, setPorts] = useState<PortItem[]>([]);
   const [filter, setFilter] = useState<'all' | ProcessRisk>('all');
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
-  const load = async () => {
+  const load = async (targetView = view) => {
     setLoading(true);
     setMessage(null);
     try {
-      const data = await api.processes();
-      setProcesses(data.processes);
+      if (targetView === 'ports') {
+        const data = await api.ports();
+        setPorts(data.ports);
+      } else {
+        const data = await api.processes();
+        setProcesses(data.processes);
+      }
     } catch (err) {
       setMessage(err instanceof Error ? err.message : 'Failed to load processes');
     } finally {
@@ -29,8 +36,15 @@ export function ProcessPanel({ onAskAI }: ProcessPanelProps) {
   };
 
   useEffect(() => {
-    load();
+    load('processes');
   }, []);
+
+  const switchView = (next: 'processes' | 'ports') => {
+    setView(next);
+    if (next === 'ports' && ports.length === 0) {
+      load('ports');
+    }
+  };
 
   const handleKill = async (proc: ProcessItem) => {
     if (!proc.can_terminate) return;
@@ -53,23 +67,48 @@ export function ProcessPanel({ onAskAI }: ProcessPanelProps) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <div className="card" style={{ padding: 14, display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+        <div
+          style={{
+            display: 'inline-flex',
+            padding: 3,
+            borderRadius: 9,
+            background: 'var(--bg)',
+            border: '1px solid var(--border)',
+          }}
+        >
+          <button
+            className={`btn ${view === 'processes' ? 'btn-primary' : ''}`}
+            style={{ border: 'none', padding: '6px 12px' }}
+            onClick={() => switchView('processes')}
+          >
+            Processes ({processes.length})
+          </button>
+          <button
+            className={`btn ${view === 'ports' ? 'btn-primary' : ''}`}
+            style={{ border: 'none', padding: '6px 12px' }}
+            onClick={() => switchView('ports')}
+          >
+            Open Ports ({ports.length || '…'})
+          </button>
+        </div>
         <input
           className="input"
           style={{ flex: 1, minWidth: 200 }}
-          placeholder="Search process name..."
+          placeholder={view === 'ports' ? 'Search port or process...' : 'Search process name...'}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
-        {(['all', 'safe_to_end', 'trusted', 'unknown', 'critical'] as const).map((f) => (
-          <button
-            key={f}
-            className={`btn ${filter === f ? 'btn-primary' : ''}`}
-            onClick={() => setFilter(f)}
-          >
-            {f === 'all' ? 'All' : f.replace('_', ' ')}
-          </button>
-        ))}
-        <button className="btn" onClick={load} disabled={loading}>
+        {view === 'processes' &&
+          (['all', 'safe_to_end', 'trusted', 'unknown', 'critical'] as const).map((f) => (
+            <button
+              key={f}
+              className={`btn ${filter === f ? 'btn-primary' : ''}`}
+              onClick={() => setFilter(f)}
+            >
+              {f === 'all' ? 'All' : f.replace('_', ' ')}
+            </button>
+          ))}
+        <button className="btn" onClick={() => load()} disabled={loading}>
           {loading ? <Loader2 size={14} className="spin" /> : <RefreshCw size={14} />}
           {loading ? 'Loading...' : 'Refresh'}
         </button>
@@ -91,6 +130,51 @@ export function ProcessPanel({ onAskAI }: ProcessPanelProps) {
         </div>
       )}
 
+      {view === 'ports' ? (
+        <div className="card" style={{ overflow: 'hidden' }}>
+          <table className="data-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+            <thead>
+              <tr style={{ textAlign: 'left', borderBottom: '1px solid var(--border)', color: 'var(--muted)' }}>
+                <th style={{ padding: '10px 14px' }}>Port</th>
+                <th style={{ padding: '10px 14px' }}>Protocol</th>
+                <th style={{ padding: '10px 14px' }}>Process</th>
+                <th style={{ padding: '10px 14px' }}>PID</th>
+                <th style={{ padding: '10px 14px' }}>Status</th>
+                <th style={{ padding: '10px 14px' }}>Local / Remote</th>
+              </tr>
+            </thead>
+            <tbody>
+              {ports
+                .filter((p) => !search || String(p.port).includes(search) || p.process_name.toLowerCase().includes(search.toLowerCase()))
+                .map((p, idx) => (
+                  <tr key={`${p.pid}-${p.port}-${idx}`} style={{ borderBottom: '1px solid var(--border)' }}>
+                    <td className="mono" style={{ padding: '10px 14px', fontWeight: 700, color: 'var(--accent)' }}>{p.port}</td>
+                    <td className="mono" style={{ padding: '10px 14px' }}>{p.protocol}</td>
+                    <td style={{ padding: '10px 14px', fontWeight: 600 }}>{p.process_name}</td>
+                    <td className="mono" style={{ padding: '10px 14px', color: 'var(--muted)' }}>{p.pid}</td>
+                    <td style={{ padding: '10px 14px' }}>
+                      <span
+                        style={{
+                          padding: '2px 8px',
+                          borderRadius: 999,
+                          fontSize: 11,
+                          fontWeight: 600,
+                          background: p.status === 'LISTEN' ? 'rgba(16, 185, 129, 0.14)' : 'rgba(56, 189, 248, 0.12)',
+                          color: p.status === 'LISTEN' ? '#34d399' : '#38bdf8',
+                        }}
+                      >
+                        {p.status}
+                      </span>
+                    </td>
+                    <td className="mono" style={{ padding: '10px 14px', fontSize: 12, color: 'var(--muted)' }}>
+                      {p.local_addr}:{p.port} → {p.remote_addr}
+                    </td>
+                  </tr>
+                ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
       <div className="card" style={{ overflow: 'hidden' }}>
         <table className="data-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
           <thead>
@@ -131,6 +215,7 @@ export function ProcessPanel({ onAskAI }: ProcessPanelProps) {
           </tbody>
         </table>
       </div>
+      )}
     </div>
   );
 }
