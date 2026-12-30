@@ -170,9 +170,13 @@ def api_open_folder(req: OpenFolderRequest) -> dict:
     resolved = os.path.abspath(os.path.expanduser(req.path))
     if not os.path.exists(resolved):
         raise HTTPException(status_code=404, detail=f"Path not found: {resolved}")
-    folder = resolved if os.path.isdir(resolved) else os.path.dirname(resolved)
+    is_dir = os.path.isdir(resolved)
+    folder = resolved if is_dir else os.path.dirname(resolved)
     if os.name == "nt":
-        os.startfile(folder)
+        if is_dir:
+            subprocess.Popen(["explorer", folder])
+        else:
+            subprocess.Popen(["explorer", "/select,", resolved])
     else:
         subprocess.Popen(["xdg-open", folder])
     return {"opened": folder}
