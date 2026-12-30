@@ -112,8 +112,7 @@ export function ApplicationsPanel({ onExplorePath }: ApplicationsPanelProps) {
       const q = search.toLowerCase();
       return (
         a.name.toLowerCase().includes(q) ||
-        a.publisher.toLowerCase().includes(q) ||
-        a.stack.toLowerCase().includes(q)
+        a.publisher.toLowerCase().includes(q)
       );
     }
     return true;
@@ -162,7 +161,7 @@ export function ApplicationsPanel({ onExplorePath }: ApplicationsPanelProps) {
         <input
           className="input"
           style={{ flex: 1, minWidth: 180 }}
-          placeholder="Search app, publisher, or tech stack..."
+          placeholder="Search app or publisher..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
@@ -188,7 +187,7 @@ export function ApplicationsPanel({ onExplorePath }: ApplicationsPanelProps) {
         <div className="card" style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 8 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
             <Loader2 size={15} className="spin" color="var(--accent)" />
-            <span>Inspecting installed &amp; system apps, tech stacks, RAM usage, and last activity...</span>
+            <span>Inspecting installed &amp; system apps, RAM usage, and last activity...</span>
           </div>
           <div className="loader-bar" />
         </div>
@@ -283,7 +282,6 @@ export function ApplicationsPanel({ onExplorePath }: ApplicationsPanelProps) {
             <thead>
               <tr style={{ textAlign: 'left', borderBottom: '1px solid var(--border)', color: 'var(--muted)' }}>
                 <th style={{ padding: '10px 14px' }}>Application</th>
-                <th style={{ padding: '10px 14px' }}>Tech Stack</th>
                 <th style={{ padding: '10px 14px' }}>Status</th>
                 <th style={{ padding: '10px 14px' }}>RAM</th>
                 <th style={{ padding: '10px 14px' }}>Disk Size</th>
@@ -308,20 +306,6 @@ export function ApplicationsPanel({ onExplorePath }: ApplicationsPanelProps) {
                     </div>
                   </td>
                   <td style={{ padding: '10px 14px' }}>
-                    <span
-                      style={{
-                        padding: '3px 8px',
-                        borderRadius: 6,
-                        fontSize: 11,
-                        fontWeight: 500,
-                        background: 'rgba(56, 189, 248, 0.1)',
-                        color: '#7dd3fc',
-                      }}
-                    >
-                      {app.stack}
-                    </span>
-                  </td>
-                  <td style={{ padding: '10px 14px' }}>
                     <ActivityBadge app={app} />
                   </td>
                   <td className="mono" style={{ padding: '10px 14px' }}>
@@ -337,7 +321,7 @@ export function ApplicationsPanel({ onExplorePath }: ApplicationsPanelProps) {
               ))}
               {visible.length === 0 && !loading && (
                 <tr>
-                  <td colSpan={6} style={{ padding: 24, textAlign: 'center', color: 'var(--muted)' }}>
+                  <td colSpan={5} style={{ padding: 24, textAlign: 'center', color: 'var(--muted)' }}>
                     No matching applications found.
                   </td>
                 </tr>
@@ -362,7 +346,6 @@ export function ApplicationsPanel({ onExplorePath }: ApplicationsPanelProps) {
               <div><span style={{ color: 'var(--muted)' }}>Category:</span> <strong>{selectedApp.category === 'system' ? 'System Application' : 'Installed Application'}</strong></div>
               <div><span style={{ color: 'var(--muted)' }}>Publisher:</span> {selectedApp.publisher}</div>
               <div><span style={{ color: 'var(--muted)' }}>Version:</span> <span className="mono">{selectedApp.version}</span></div>
-              <div><span style={{ color: 'var(--muted)' }}>Tech Stack:</span> <strong>{selectedApp.stack}</strong></div>
               <div><span style={{ color: 'var(--muted)' }}>Status:</span> <ActivityBadge app={selectedApp} /></div>
               <div><span style={{ color: 'var(--muted)' }}>Live RAM / CPU:</span> <span className="mono">{selectedApp.is_running ? `${selectedApp.ram_mb} MB / ${selectedApp.cpu_percent}%` : 'Not running'}</span></div>
               {selectedApp.pids.length > 0 && (

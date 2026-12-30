@@ -79,7 +79,7 @@ export function Dashboard({ overview, onScanPath, onNavigate }: DashboardProps) 
           <HardDrive size={20} color="#38bdf8" />
           <div style={{ marginTop: 10, fontWeight: 600 }}>Applications</div>
           <div style={{ marginTop: 4, fontSize: 12, color: 'var(--muted)' }}>
-            Inspect installed &amp; system apps, tech stack, live RAM, and unused apps.
+            Inspect installed, system &amp; startup apps, live RAM, and unused apps.
           </div>
         </div>
         <div className="card" style={{ padding: 18, cursor: 'pointer' }} onClick={() => onNavigate('processes')}>
