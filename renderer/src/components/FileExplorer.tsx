@@ -24,10 +24,27 @@ const TREEMAP_PALETTE = [
 ];
 
 function TreemapCell(props: any) {
-  const { x, y, width, height, name, size, fill } = props;
+  const { x, y, width, height, name, size, fill, is_dir, path, onDive } = props;
+  const clickable = Boolean(is_dir && path && onDive);
+  const handleClick = () => {
+    if (clickable) onDive(path);
+  };
+
   if (!width || !height || width < 44 || height < 24) {
     return (
-      <rect x={x} y={y} width={width} height={height} fill={fill} fillOpacity={0.85} stroke="#0a0c10" strokeWidth={2} rx={4} />
+      <rect
+        x={x}
+        y={y}
+        width={width}
+        height={height}
+        fill={fill}
+        fillOpacity={0.85}
+        stroke="#0a0c10"
+        strokeWidth={2}
+        rx={4}
+        style={{ cursor: clickable ? 'pointer' : 'default' }}
+        onClick={handleClick}
+      />
     );
   }
   const maxChars = Math.max(3, Math.floor((width - 14) / 7));
@@ -35,7 +52,7 @@ function TreemapCell(props: any) {
   const clipped = label.length > maxChars ? `${label.slice(0, maxChars - 1)}…` : label;
 
   return (
-    <g>
+    <g style={{ cursor: clickable ? 'pointer' : 'default' }} onClick={handleClick}>
       <rect x={x} y={y} width={width} height={height} fill={fill} fillOpacity={0.88} stroke="#0a0c10" strokeWidth={2} rx={4} />
       <text
         x={x + 7}
@@ -89,6 +106,11 @@ function TreemapTooltip({ active, payload }: any) {
       <div className="mono" style={{ color: '#38bdf8', fontWeight: 600 }}>
         {formatBytes(item.size)}
       </div>
+      {item.is_dir && (
+        <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 4 }}>
+          Click to open folder
+        </div>
+      )}
     </div>
   );
 }
@@ -183,13 +205,34 @@ export function FileExplorer({ initialPath }: FileExplorerProps) {
   const treemapData =
     result?.children
       .filter((c) => c.size_bytes > 0)
-      .slice(0, 24)
+      .slice(0, 80)
       .map((c, idx) => ({
         name: c.name,
         size: c.size_bytes,
         safety: c.safety,
+        is_dir: c.is_dir,
+        path: c.path,
         fill: TREEMAP_PALETTE[idx % TREEMAP_PALETTE.length],
       })) ?? [];
+
+  const breadcrumbs = (() => {
+    if (!result?.path) return [];
+    const sep = result.path.includes('\\') ? '\\' : '/';
+    const parts = result.path.split(sep).filter(Boolean);
+    const crumbs: { label: string; path: string }[] = [];
+    if (sep === '/') {
+      crumbs.push({ label: '/', path: '/' });
+      parts.forEach((p, idx) => {
+        crumbs.push({ label: p, path: '/' + parts.slice(0, idx + 1).join('/') });
+      });
+    } else {
+      parts.forEach((p, idx) => {
+        const joined = parts.slice(0, idx + 1).join('\\');
+        crumbs.push({ label: idx === 0 ? `${p}\\` : p, path: idx === 0 ? `${p}\\` : joined });
+      });
+    }
+    return crumbs;
+  })();
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -264,14 +307,42 @@ export function FileExplorer({ initialPath }: FileExplorerProps) {
           </div>
 
           {treemapData.length > 0 && (
-            <div className="card" style={{ padding: 16, height: 220 }}>
-              <div style={{ fontSize: 12, color: 'var(--muted)', marginBottom: 8 }}>Storage Treemap (Top Items)</div>
-              <ResponsiveContainer width="100%" height="88%">
+            <div className="card" style={{ padding: 16, height: 310 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10, gap: 12, flexWrap: 'wrap' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexWrap: 'wrap', fontSize: 12 }}>
+                  <span style={{ color: 'var(--muted)', marginRight: 4 }}>Treemap:</span>
+                  {breadcrumbs.map((b, idx) => (
+                    <span key={b.path} style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                      {idx > 0 && <span style={{ color: 'var(--muted)' }}>/</span>}
+                      <button
+                        type="button"
+                        onClick={() => runScan(b.path)}
+                        style={{
+                          background: 'transparent',
+                          border: 'none',
+                          padding: '2px 5px',
+                          borderRadius: 4,
+                          color: idx === breadcrumbs.length - 1 ? 'var(--text)' : 'var(--accent)',
+                          fontWeight: idx === breadcrumbs.length - 1 ? 600 : 500,
+                          cursor: 'pointer',
+                          fontSize: 12,
+                        }}
+                      >
+                        {b.label}
+                      </button>
+                    </span>
+                  ))}
+                </div>
+                <span style={{ fontSize: 11, color: 'var(--muted)' }}>
+                  Click any folder block to dive inside
+                </span>
+              </div>
+              <ResponsiveContainer width="100%" height="86%">
                 <Treemap
                   data={treemapData}
                   dataKey="size"
                   stroke="#090b10"
-                  content={<TreemapCell />}
+                  content={<TreemapCell onDive={(p: string) => runScan(p)} />}
                 >
                   <Tooltip content={<TreemapTooltip />} />
                 </Treemap>
