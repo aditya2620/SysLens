@@ -138,7 +138,25 @@ export function DevRadar({ defaultPath }: { defaultPath: string }) {
             <table className="data-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
               <thead>
                 <tr style={{ textAlign: 'left', borderBottom: '1px solid var(--border)', color: 'var(--muted)' }}>
-                  <th style={{ padding: '10px 14px', width: 34 }} />
+                  <th style={{ padding: '10px 14px', width: 34 }}>
+                    <input
+                      type="checkbox"
+                      checked={data.items.length > 0 && data.items.every((i) => selected[i.path])}
+                      onChange={() => {
+                        const allChecked = data.items.every((i) => selected[i.path]);
+                        if (allChecked) {
+                          setSelected({});
+                        } else {
+                          const next: Record<string, boolean> = {};
+                          data.items.forEach((i) => {
+                            next[i.path] = true;
+                          });
+                          setSelected(next);
+                        }
+                      }}
+                      title="Select all"
+                    />
+                  </th>
                   <th style={{ padding: '10px 14px' }}>Project / Folder</th>
                   <th style={{ padding: '10px 14px' }}>Type</th>
                   <th style={{ padding: '10px 14px' }}>Size</th>

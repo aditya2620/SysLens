@@ -120,6 +120,8 @@ export function FileExplorer({ initialPath }: FileExplorerProps) {
   const [result, setResult] = useState<ScanResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [recyclingPath, setRecyclingPath] = useState<string | null>(null);
+  const [bulkRecycling, setBulkRecycling] = useState(false);
+  const [selected, setSelected] = useState<Record<string, boolean>>({});
   const [inspectedItem, setInspectedItem] = useState<ScanItem | null>(null);
   const [lockingProcs, setLockingProcs] = useState<{ pid: number; name: string; match: string }[]>([]);
   const [inspectLoading, setInspectLoading] = useState(false);
@@ -144,6 +146,7 @@ export function FileExplorer({ initialPath }: FileExplorerProps) {
     if (loading) return null;
     setLoading(true);
     setError(null);
+    setSelected({});
     if (clearStatus) setStatusMsg(null);
     try {
       const data = await api.scan(target);
@@ -203,6 +206,44 @@ export function FileExplorer({ initialPath }: FileExplorerProps) {
     }
   };
 
+  const selectableItems = result?.children.filter((c) => c.safety !== 'danger') ?? [];
+  const selectedPaths = Object.entries(selected)
+    .filter(([, v]) => v)
+    .map(([k]) => k);
+  const allSelectableChecked =
+    selectableItems.length > 0 && selectableItems.every((c) => selected[c.path]);
+
+  const handleRecycleSelected = async () => {
+    if (selectedPaths.length === 0) return;
+    if (!window.confirm(`Send ${selectedPaths.length} selected item(s) to Recycle Bin?`)) return;
+    setBulkRecycling(true);
+    setError(null);
+    try {
+      const res = await api.recyclePaths(selectedPaths);
+      const recycledSet = new Set(res.recycled.map((p) => p.toLowerCase()));
+      if (recycledSet.size > 0) {
+        setResult((prev) =>
+          prev
+            ? {
+                ...prev,
+                total_bytes: Math.max(0, prev.total_bytes - res.freed_bytes),
+                children: prev.children.filter((c) => !recycledSet.has(c.path.toLowerCase())),
+              }
+            : prev,
+        );
+        setStatusMsg(`Moved ${res.recycled.length} item(s) to Recycle Bin (${formatBytes(res.freed_bytes)}).`);
+        setSelected({});
+        await runScan(result?.path || pathInput, false);
+      } else if (res.errors.length > 0) {
+        setError(res.errors[0].error);
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Bulk recycle failed');
+    } finally {
+      setBulkRecycling(false);
+    }
+  };
+
   const treemapData =
     result?.children
       .filter((c) => c.size_bytes > 0)
@@ -256,6 +297,16 @@ export function FileExplorer({ initialPath }: FileExplorerProps) {
           {loading ? <Loader2 size={15} className="spin" /> : <RefreshCw size={15} />}
           {loading ? 'Scanning...' : 'Scan'}
         </button>
+        {selectedPaths.length > 0 && (
+          <button
+            className="btn btn-danger"
+            disabled={bulkRecycling || loading}
+            onClick={handleRecycleSelected}
+          >
+            {bulkRecycling ? <Loader2 size={14} className="spin" /> : <Trash2 size={14} />}
+            Recycle Selected ({selectedPaths.length})
+          </button>
+        )}
       </div>
 
       {loading && (
@@ -383,6 +434,25 @@ export function FileExplorer({ initialPath }: FileExplorerProps) {
             <table className="data-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
               <thead>
                 <tr style={{ textAlign: 'left', borderBottom: '1px solid var(--border)', color: 'var(--muted)' }}>
+                  <th style={{ padding: '10px 14px', width: 34 }}>
+                    <input
+                      type="checkbox"
+                      checked={allSelectableChecked}
+                      disabled={selectableItems.length === 0}
+                      onChange={() => {
+                        if (allSelectableChecked) {
+                          setSelected({});
+                        } else {
+                          const next: Record<string, boolean> = {};
+                          selectableItems.forEach((c) => {
+                            next[c.path] = true;
+                          });
+                          setSelected(next);
+                        }
+                      }}
+                      title="Select all non-protected items"
+                    />
+                  </th>
                   <th style={{ padding: '10px 14px' }}>Name</th>
                   <th style={{ padding: '10px 14px' }}>Size</th>
                   <th style={{ padding: '10px 14px' }}>Safety</th>
@@ -393,6 +463,17 @@ export function FileExplorer({ initialPath }: FileExplorerProps) {
               <tbody>
                 {result.children.map((item) => (
                   <tr key={item.path} style={{ borderBottom: '1px solid var(--border)' }}>
+                    <td style={{ padding: '10px 14px' }}>
+                      <input
+                        type="checkbox"
+                        disabled={item.safety === 'danger'}
+                        checked={Boolean(selected[item.path])}
+                        onChange={() =>
+                          setSelected((prev) => ({ ...prev, [item.path]: !prev[item.path] }))
+                        }
+                        title={item.safety === 'danger' ? 'Protected system item' : 'Select item'}
+                      />
+                    </td>
                     <td style={{ padding: '10px 14px' }}>
                       <div
                         style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: item.is_dir ? 'pointer' : 'default' }}

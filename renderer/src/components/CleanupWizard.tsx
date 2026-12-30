@@ -70,19 +70,52 @@ export function CleanupWizard() {
     }
   };
 
+  const allVisiblePaths = suggestions.flatMap((g) => g.top_items.map((i) => i.path));
+  const allSelected = allVisiblePaths.length > 0 && allVisiblePaths.every((p) => selected[p]);
+
+  const toggleAll = () => {
+    if (allSelected) {
+      setSelected({});
+    } else {
+      const next: Record<string, boolean> = {};
+      allVisiblePaths.forEach((p) => {
+        next[p] = true;
+      });
+      setSelected(next);
+    }
+  };
+
+  const toggleGroup = (paths: string[]) => {
+    const groupSelected = paths.length > 0 && paths.every((p) => selected[p]);
+    setSelected((prev) => {
+      const next = { ...prev };
+      paths.forEach((p) => {
+        next[p] = !groupSelected;
+      });
+      return next;
+    });
+  };
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      <div className="card" style={{ padding: 18, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <div className="card" style={{ padding: 18, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <ShieldCheck size={22} color="#10b981" />
           <div>
             <div style={{ fontWeight: 700, fontSize: 16 }}>Safe Cleanup Wizard</div>
             <div style={{ fontSize: 12, color: 'var(--muted)' }}>
-              Everything here is moved to the Windows Recycle Bin — never permanently erased.
+              Everything here is moved to the Recycle Bin / Trash — never permanently erased.
             </div>
           </div>
         </div>
-        <div style={{ display: 'flex', gap: 8 }}>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <button
+            className="btn"
+            onClick={toggleAll}
+            disabled={allVisiblePaths.length === 0 || loading || cleaning}
+          >
+            {allSelected ? 'Deselect All' : `Select All (${allVisiblePaths.length})`}
+          </button>
           <button className="btn" onClick={() => load()} disabled={loading || cleaning}>
             {loading ? <Loader2 size={14} className="spin" /> : <RefreshCw size={14} />}
             {loading ? 'Scanning...' : 'Refresh'}
@@ -110,13 +143,24 @@ export function CleanupWizard() {
         </div>
       )}
 
-      {suggestions.map((group) => (
+      {suggestions.map((group) => {
+        const groupPaths = group.top_items.map((i) => i.path);
+        const groupAllSelected = groupPaths.length > 0 && groupPaths.every((p) => selected[p]);
+        return (
         <div key={group.path} className="card" style={{ padding: 16 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 10 }}>
-            <div>
-              <div style={{ fontWeight: 600 }}>{group.label}</div>
-              <div className="mono" style={{ fontSize: 11, color: 'var(--muted)' }}>{group.path}</div>
-            </div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer' }}>
+              <input
+                type="checkbox"
+                checked={groupAllSelected}
+                disabled={groupPaths.length === 0}
+                onChange={() => toggleGroup(groupPaths)}
+              />
+              <div>
+                <div style={{ fontWeight: 600 }}>{group.label}</div>
+                <div className="mono" style={{ fontSize: 11, color: 'var(--muted)' }}>{group.path}</div>
+              </div>
+            </label>
             <div style={{ fontWeight: 700, color: '#34d399' }}>{formatBytes(group.total_bytes)}</div>
           </div>
 
@@ -148,7 +192,8 @@ export function CleanupWizard() {
             ))}
           </div>
         </div>
-      ))}
+        );
+      })}
     </div>
   );
 }
