@@ -1,23 +1,21 @@
 import { useEffect, useState } from 'react';
-import { AppWindow, Copy, Cpu, FolderTree, LayoutDashboard, ShieldCheck, Sparkles } from 'lucide-react';
+import { AppWindow, Code2, Copy, Cpu, FolderTree, LayoutDashboard, ShieldCheck } from 'lucide-react';
 import { api } from './api';
-import { AIAssistant } from './components/AIAssistant';
 import { ApplicationsPanel } from './components/ApplicationsPanel';
 import { CleanupWizard } from './components/CleanupWizard';
 import { Dashboard } from './components/Dashboard';
+import { DevRadar } from './components/DevRadar';
 import { DuplicateFinder } from './components/DuplicateFinder';
 import { FileExplorer } from './components/FileExplorer';
 import { ProcessPanel } from './components/ProcessPanel';
-import type { ProcessItem, ScanItem, SystemOverview } from './types';
+import type { SystemOverview } from './types';
 
-type Tab = 'dashboard' | 'explorer' | 'applications' | 'processes' | 'duplicates' | 'cleanup' | 'ai';
+type Tab = 'dashboard' | 'explorer' | 'applications' | 'devradar' | 'processes' | 'duplicates' | 'cleanup';
 
 export function App() {
   const [tab, setTab] = useState<Tab>('dashboard');
   const [overview, setOverview] = useState<SystemOverview | null>(null);
   const [explorerPath, setExplorerPath] = useState('C:\\');
-  const [aiTargetPath, setAiTargetPath] = useState<string | undefined>();
-  const [aiProcessName, setAiProcessName] = useState<string | undefined>();
   const [backendError, setBackendError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -34,27 +32,15 @@ export function App() {
     { id: 'dashboard', label: 'Dashboard', icon: <LayoutDashboard size={17} /> },
     { id: 'explorer', label: 'Disk Explorer', icon: <FolderTree size={17} /> },
     { id: 'applications', label: 'Applications', icon: <AppWindow size={17} /> },
+    { id: 'devradar', label: 'Dev & Cache Radar', icon: <Code2 size={17} /> },
     { id: 'processes', label: 'Processes', icon: <Cpu size={17} /> },
     { id: 'duplicates', label: 'Duplicates', icon: <Copy size={17} /> },
     { id: 'cleanup', label: 'Safe Cleanup', icon: <ShieldCheck size={17} /> },
-    { id: 'ai', label: 'Inspector', icon: <Sparkles size={17} /> },
   ];
 
   const handleScanPath = (path: string) => {
     setExplorerPath(path);
     setTab('explorer');
-  };
-
-  const handleAskFileAI = (item: ScanItem) => {
-    setAiTargetPath(item.path);
-    setAiProcessName(undefined);
-    setTab('ai');
-  };
-
-  const handleAskProcAI = (proc: ProcessItem) => {
-    setAiProcessName(proc.name);
-    setAiTargetPath(undefined);
-    setTab('ai');
   };
 
   return (
@@ -129,10 +115,13 @@ export function App() {
           <Dashboard overview={overview} onScanPath={handleScanPath} onNavigate={setTab} />
         )}
         {tab === 'explorer' && (
-          <FileExplorer key={explorerPath} initialPath={explorerPath} onAskAI={handleAskFileAI} />
+          <FileExplorer key={explorerPath} initialPath={explorerPath} />
         )}
         {tab === 'applications' && <ApplicationsPanel onExplorePath={handleScanPath} />}
-        {tab === 'processes' && <ProcessPanel onAskAI={handleAskProcAI} />}
+        {tab === 'devradar' && (
+          <DevRadar defaultPath={overview ? overview.home_dir : 'C:\\'} />
+        )}
+        {tab === 'processes' && <ProcessPanel />}
         {tab === 'duplicates' && (
           <DuplicateFinder
             defaultPath={
@@ -143,13 +132,6 @@ export function App() {
           />
         )}
         {tab === 'cleanup' && <CleanupWizard />}
-        {tab === 'ai' && (
-          <AIAssistant
-            key={`${aiTargetPath ?? ''}-${aiProcessName ?? ''}`}
-            initialTargetPath={aiTargetPath}
-            initialProcessName={aiProcessName}
-          />
-        )}
       </main>
     </div>
   );

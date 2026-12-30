@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowUp, Folder, File, Search, Trash2, RefreshCw, Loader2 } from 'lucide-react';
+import { ArrowUp, Folder, File, Search, Trash2, RefreshCw, Loader2, X } from 'lucide-react';
 import { ResponsiveContainer, Treemap, Tooltip } from 'recharts';
 import { api, formatBytes } from '../api';
 import type { ScanItem, ScanResult } from '../types';
@@ -8,7 +8,6 @@ import { SafetyBadge } from './SafetyBadge';
 
 interface FileExplorerProps {
   initialPath: string;
-  onAskAI: (item: ScanItem) => void;
 }
 
 const TREEMAP_PALETTE = [
@@ -94,13 +93,30 @@ function TreemapTooltip({ active, payload }: any) {
   );
 }
 
-export function FileExplorer({ initialPath, onAskAI }: FileExplorerProps) {
+export function FileExplorer({ initialPath }: FileExplorerProps) {
   const [pathInput, setPathInput] = useState(initialPath);
   const [result, setResult] = useState<ScanResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [recyclingPath, setRecyclingPath] = useState<string | null>(null);
+  const [inspectedItem, setInspectedItem] = useState<ScanItem | null>(null);
+  const [lockingProcs, setLockingProcs] = useState<{ pid: number; name: string; match: string }[]>([]);
+  const [inspectLoading, setInspectLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
+
+  const inspectItem = async (item: ScanItem) => {
+    setInspectedItem(item);
+    setLockingProcs([]);
+    setInspectLoading(true);
+    try {
+      const res = await api.lockingProcesses(item.path);
+      setLockingProcs(res.processes);
+    } catch {
+      setLockingProcs([]);
+    } finally {
+      setInspectLoading(false);
+    }
+  };
 
   const runScan = async (target: string, clearStatus = true) => {
     setLoading(true);
@@ -263,6 +279,34 @@ export function FileExplorer({ initialPath, onAskAI }: FileExplorerProps) {
             </div>
           )}
 
+          {inspectedItem && (
+            <div className="card" style={{ padding: 16 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <strong style={{ fontSize: 14 }}>{inspectedItem.name}</strong>
+                  <SafetyBadge level={inspectedItem.safety} />
+                  <span style={{ fontSize: 12, color: 'var(--muted)' }}>{inspectedItem.category}</span>
+                </div>
+                <button className="btn" style={{ padding: 4 }} onClick={() => setInspectedItem(null)}>
+                  <X size={14} />
+                </button>
+              </div>
+              <div className="mono" style={{ fontSize: 12, color: 'var(--muted)', marginBottom: 6 }}>{inspectedItem.path}</div>
+              <div style={{ fontSize: 13, marginBottom: 8 }}>{inspectedItem.reason}</div>
+              <div style={{ fontSize: 12, color: 'var(--muted)' }}>
+                {inspectLoading ? (
+                  <span>Checking active file locks...</span>
+                ) : lockingProcs.length > 0 ? (
+                  <span style={{ color: '#fbbf24' }}>
+                    Locked/used by: {lockingProcs.map((p) => `${p.name} (PID ${p.pid})`).join(', ')}
+                  </span>
+                ) : (
+                  <span>No active process locks detected.</span>
+                )}
+              </div>
+            </div>
+          )}
+
           <div className="card" style={{ overflow: 'hidden' }}>
             <table className="data-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
               <thead>
@@ -291,7 +335,7 @@ export function FileExplorer({ initialPath, onAskAI }: FileExplorerProps) {
                     <td style={{ padding: '10px 14px', color: 'var(--muted)' }} title={item.reason}>{item.category}</td>
                     <td style={{ padding: '10px 14px', textAlign: 'right' }}>
                       <div style={{ display: 'inline-flex', gap: 6 }}>
-                        <button className="btn" onClick={() => onAskAI(item)} title="Inspect item">
+                        <button className="btn" onClick={() => inspectItem(item)} title="Inspect locks & safety">
                           <Search size={13} /> Inspect
                         </button>
                         <button

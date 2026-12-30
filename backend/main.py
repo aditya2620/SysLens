@@ -12,6 +12,7 @@ from pydantic import BaseModel
 from ai_classifier import explain_with_ai
 from apps_mgr import list_applications
 from cleanup import get_safe_cleanup_suggestions, recycle_paths
+from dev_radar import scan_dev_caches
 from duplicate_finder import find_duplicates
 from process_mgr import find_locking_processes, list_processes, terminate_process
 from scanner import get_drives_overview, scan_directory, suggest_paths
@@ -103,6 +104,14 @@ def api_startup() -> dict:
 @app.get("/api/ports")
 def api_ports(limit: int = Query(default=150, ge=10, le=500)) -> dict:
     return list_open_ports(limit=limit)
+
+
+@app.get("/api/dev-radar")
+def api_dev_radar(path: str = Query(default_factory=lambda: os.path.expanduser("~"))) -> dict:
+    try:
+        return scan_dev_caches(path)
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 
 @app.post("/api/processes/{pid}/kill")

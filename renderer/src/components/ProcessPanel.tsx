@@ -1,14 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Loader2, RefreshCw, Search, XOctagon } from 'lucide-react';
+import { Loader2, RefreshCw, XOctagon } from 'lucide-react';
 import { api } from '../api';
 import type { PortItem, ProcessItem, ProcessRisk } from '../types';
 import { ProcessRiskBadge } from './SafetyBadge';
 
-interface ProcessPanelProps {
-  onAskAI: (proc: ProcessItem) => void;
-}
-
-export function ProcessPanel({ onAskAI }: ProcessPanelProps) {
+export function ProcessPanel() {
   const [view, setView] = useState<'processes' | 'ports'>('processes');
   const [processes, setProcesses] = useState<ProcessItem[]>([]);
   const [ports, setPorts] = useState<PortItem[]>([]);
@@ -197,9 +193,6 @@ export function ProcessPanel({ onAskAI }: ProcessPanelProps) {
                 <td style={{ padding: '10px 14px', color: 'var(--muted)', maxWidth: 320 }}>{p.description}</td>
                 <td style={{ padding: '10px 14px', textAlign: 'right' }}>
                   <div style={{ display: 'inline-flex', gap: 6 }}>
-                    <button className="btn" onClick={() => onAskAI(p)}>
-                      <Search size={13} /> Inspect
-                    </button>
                     <button
                       className="btn btn-danger"
                       disabled={!p.can_terminate}

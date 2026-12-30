@@ -1,11 +1,11 @@
-import { HardDrive, ShieldCheck, Sparkles, Cpu, FolderSearch } from 'lucide-react';
+import { HardDrive, ShieldCheck, Code2, Cpu, FolderSearch } from 'lucide-react';
 import { formatBytes } from '../api';
 import type { SystemOverview } from '../types';
 
 interface DashboardProps {
   overview: SystemOverview | null;
   onScanPath: (path: string) => void;
-  onNavigate: (tab: 'explorer' | 'applications' | 'processes' | 'duplicates' | 'cleanup' | 'ai') => void;
+  onNavigate: (tab: 'explorer' | 'applications' | 'devradar' | 'processes' | 'duplicates' | 'cleanup') => void;
 }
 
 export function Dashboard({ overview, onScanPath, onNavigate }: DashboardProps) {
@@ -96,13 +96,13 @@ export function Dashboard({ overview, onScanPath, onNavigate }: DashboardProps) 
             SHA-256 exact duplicate scan to reclaim wasted gigabytes.
           </div>
         </div>
-        <div className="card" style={{ padding: 18, cursor: 'pointer' }} onClick={() => onNavigate('ai')}>
-          <Sparkles size={20} color="#22d3ee" />
+        <div className="card" style={{ padding: 18, cursor: 'pointer' }} onClick={() => onNavigate('devradar')}>
+          <Code2 size={20} color="#38bdf8" />
           <div style={{ marginTop: 10, fontWeight: 600 }}>
-            Smart Inspector (100% Local)
+            Dev &amp; Cache Radar
           </div>
           <div style={{ marginTop: 4, fontSize: 12, color: 'var(--muted)' }}>
-            Inspect any file, folder, or process locally with zero cloud or AI API calls.
+            Find stale node_modules, .venv, .gradle, and build caches to reclaim gigabytes.
           </div>
         </div>
       </div>

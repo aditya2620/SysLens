@@ -2,6 +2,7 @@ import type {
   AIExplainResponse,
   ApplicationsResponse,
   CleanupSuggestion,
+  DevRadarResponse,
   DuplicateResult,
   PortItem,
   ProcessItem,
@@ -41,6 +42,12 @@ export const api = {
     request<StartupResponse>('/api/startup'),
   ports: () =>
     request<{ count: number; ports: PortItem[] }>('/api/ports'),
+  lockingProcesses: (path: string) =>
+    request<{ path: string; processes: { pid: number; name: string; match: string }[] }>(
+      `/api/processes/locking?path=${encodeURIComponent(path)}`,
+    ),
+  devRadar: (path: string) =>
+    request<DevRadarResponse>(`/api/dev-radar?path=${encodeURIComponent(path)}`),
   killProcess: (pid: number) =>
     request<{ terminated: boolean; pid: number; name: string }>(
       `/api/processes/${pid}/kill`,

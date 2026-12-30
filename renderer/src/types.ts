@@ -140,3 +140,23 @@ export interface PortItem {
   remote_addr: string;
   status: string;
 }
+
+export interface DevCacheItem {
+  name: string;
+  kind: string;
+  project: string;
+  path: string;
+  size_bytes: number;
+  inactive_days: number;
+  last_modified: string;
+  stale: boolean;
+}
+
+export interface DevRadarResponse {
+  path: string;
+  count: number;
+  total_bytes: number;
+  stale_bytes: number;
+  elapsed_ms: number;
+  items: DevCacheItem[];
+}
